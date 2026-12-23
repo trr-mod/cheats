@@ -30,6 +30,7 @@ void protect_pre(uint8_t* item);
 void protect_post(uint8_t* item);
 void move_pre(uint8_t* item);
 void move_post(uint8_t* item);
+bool hook_harm(trml::Mod&);          // false = God Mode works only before and after she moves
 bool hook_fire(trml::Mod&);          // false = that cheat cannot work
 bool hook_slopes(trml::Mod&);
 bool hook_weapons(trml::Mod&);

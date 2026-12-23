@@ -6,26 +6,40 @@ namespace cheats {
 namespace {
 
 // ---- God Mode ----
-// Her hit points are filled up before and after she moves, so nothing sees them lower. What kills at once (boulders, spikes,
-// a fall) leaves them at 0 or less with a death animation started: in that same tick she is put back on her feet. A trap
-// that goes on "killing" her does so every tick, and she can walk out of it. If she was dead before, she stays so.
+// What enemies and most traps take goes through one function of the game, and is given back there: some of it comes between
+// her moves (in TR3 flames burn her as they are drawn), when it would be seen, and with few hit points left be her death,
+// over and over. For the rest, before and after she moves she gets back the hit points she had; more of them (a medipack) are
+// hers to keep. What kills at once (boulders, spikes, a fall) starts a death animation: she is put back on her feet. A trap
+// that goes on "killing" her does so every tick, and she can walk out of it. If she was dead before, she stays so. After a
+// jump of the level's clock (another level, a save) what she has then counts, not what she had.
 
+constexpr int32_t CLOCK_JUMP = 30;         // ticks. A save closer than that has much the same hit points
 bool g_alive = false, g_low = false;       // and crouching or on all fours: there may be no room to stand
+int16_t g_kept = 0, g_air = 0, g_anim = 0; // what she had; 0 hit points = nothing to give back
+int32_t g_clock = 0;
 
 bool low(int16_t state) {
     return tomb::now->bit == TRML_GAME_TR3 && (state == tomb::ST_CROUCH || state == tomb::ST_CROUCH_ROLL || state == tomb::ST_CRAWL_STOP ||
            state == tomb::ST_CRAWL || (state >= tomb::ST_CRAWL_LEFT && state <= tomb::ST_CRAWL_BACK));
 }
 
+// Has she begun to die, or did she only run out of hit points?
+bool dying(uint8_t* item) {
+    return at<int16_t>(item, tomb::ITEM_ANIM) != g_anim || at<int16_t>(item, tomb::ITEM_STATE) == tomb::ST_DEATH ||
+           at<int16_t>(item, tomb::ITEM_STATE + 2) == tomb::ST_DEATH;
+}
+
 void revive(uint8_t* item) {
-    at<int16_t>(item, tomb::ITEM_HITPOINTS) = tomb::LARA_MAX_HITPOINTS;
+    at<int16_t>(item, tomb::ITEM_HITPOINTS) = g_kept;
     if (tomb::now->info_electric) at<int16_t>(info(), tomb::now->info_electric) = 0;
     bool seized = false;                                      // (TR2, 3: a shark or a yeti has her, in an animation of its own)
     if (tomb::now->info_flags) {
         uint16_t& flags = at<uint16_t>(info(), tomb::now->info_flags);
         seized = (flags & tomb::INFO_EXTRA_ANIM) != 0;
         flags &= static_cast<uint16_t>(~tomb::INFO_EXTRA_ANIM);
+        if (seized) at<int16_t>(info(), tomb::INFO_AIR) = g_air;     // (that took all of it)
     }
+    if (!seized && !dying(item)) return;
     if (on_foot()) {                                          // (in water the swimming goes on by itself)
         if (at<uint16_t>(item, tomb::ITEM_FLAGS) & tomb::ITEM_AIRBORNE) {
             pose(item, tomb::ANIM_FALL_FORWARD, tomb::ST_FORWARD_JUMP);
@@ -44,13 +58,36 @@ void revive(uint8_t* item) {
 
 void god(uint8_t* item) {
     int16_t& hp = at<int16_t>(item, tomb::ITEM_HITPOINTS);
+    const int32_t clock = global<int32_t>(tomb::now->level_timer);
+    if (hp > 0 && (clock < g_clock || clock > g_clock + CLOCK_JUMP)) g_kept = 0;
+    g_clock = clock;
     if (on[GOD]) {
         if (tomb::now->info_poison) at<int16_t>(info(), tomb::now->info_poison) = 0;
-        if (hp > 0) hp = hp < tomb::LARA_MAX_HITPOINTS ? tomb::LARA_MAX_HITPOINTS : hp;
+        if (hp > 0) hp = hp < g_kept ? g_kept : hp;
         else if (g_alive) revive(item);
     }
     g_alive = hp > 0;
+    g_kept = g_alive ? hp : 0;
+    g_air = at<int16_t>(info(), tomb::INFO_AIR);
+    g_anim = at<int16_t>(item, tomb::ITEM_ANIM);
     if (g_alive) g_low = low(at<int16_t>(item, tomb::ITEM_STATE));
+}
+
+int (*g_hurt)(int, int, uint32_t, int, void*) = nullptr;
+
+int hurt(int damage, int other, uint32_t time, int always, void* by) {
+    uint8_t* item = lara();
+    if (!on[GOD] || !item) return g_hurt(damage, other, time, always, by);
+    int16_t& hp = at<int16_t>(item, tomb::ITEM_HITPOINTS);
+    uint16_t& flags = at<uint16_t>(item, tomb::ITEM_FLAGS);
+    const int16_t had = hp;
+    const uint16_t hit = flags & tomb::ITEM_HIT;
+    const int took = g_hurt(damage, other, time, always, by);
+    // Meant to kill whatever she had left: a death animation follows, which revive() has to undo.
+    if (had < 1 || took < 0 || took >= tomb::LARA_MAX_HITPOINTS) return took;
+    hp = had;
+    flags = static_cast<uint16_t>((flags & ~tomb::ITEM_HIT) | hit);
+    return 0;
 }
 
 // ---- Infinite Oxygen ----
@@ -118,6 +155,10 @@ void protect_pre(uint8_t* item) {
     air();
 }
 void protect_post(uint8_t* item) { god(item); }
+
+bool hook_harm(trml::Mod& mod) {
+    return mod.hook(tomb::now->hurt_lara, {0x40, 0x53, 0x56, 0x41, 0x56, 0x48, 0x83, 0xEC, 0x20}, &hurt, &g_hurt);
+}
 
 bool hook_fire(trml::Mod& mod) {
     const tomb::Game& g = *tomb::now;

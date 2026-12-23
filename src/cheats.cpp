@@ -3,7 +3,7 @@
 
 #include <windows.h>
 
-TRML_MOD("cheats", "Cheats", "1.4", "TR Mod Loader", TRML_GAME_TR1 | TRML_GAME_TR2 | TRML_GAME_TR3)
+TRML_MOD("cheats", "Cheats", "1.5", "TR Mod Loader", TRML_GAME_TR1 | TRML_GAME_TR2 | TRML_GAME_TR3)
 
 using trml::tr;
 
@@ -93,7 +93,7 @@ bool mod_init(trml::Mod& mod) {
     };
     const About about[CHEATS] = {
         {"god", "god_key", "God Mode",
-         "Her health stays full. Traps, boulders and falls do not kill her.", &flip<GOD>},
+         "Her health does not drop. Traps, boulders and falls do not kill her.", &flip<GOD>},
         {"air", "air_key", "Infinite Oxygen",
          tomb::now->air_desc, &flip<AIR>},
         {"fireproof", "fireproof_key", "Fireproof",
@@ -140,6 +140,7 @@ bool mod_init(trml::Mod& mod) {
     mod.key("weapons_key", weapons, 0, {.desc = weapons_desc, .pressed = ask_weapons});
     mod.key("items_key", items, 0, {.desc = items_desc, .pressed = ask_items});
 
+    if (!hook_harm(mod)) trml::log("god: hits will show for a moment: the game's code is not as expected (another mod?)");
     g_broken[FIREPROOF] = !hook_fire(mod);
     g_broken[FOOTING] = !hook_slopes(mod);
     g_broken[ONE_HIT] = !hook_weapons(mod);

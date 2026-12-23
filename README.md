@@ -2,7 +2,7 @@
 
 Cheat per **Tomb Raider I-III Remastered**, da accendere e spegnere dal menu di gioco. È una mod per TR Mod Loader.
 
-Versione 1.4.
+Versione 1.5.
 
 ## Giochi
 
@@ -31,7 +31,7 @@ tutti spenti.
 
 | | |
 |---|---|
-| God Mode | salute sempre piena; trappole, massi e cadute non uccidono; in Tomb Raider III nemmeno il veleno e la corrente |
+| God Mode | la salute resta quella che ha e non scende più, i medikit la alzano come sempre; trappole, massi e cadute non uccidono; in Tomb Raider III nemmeno il veleno e la corrente |
 | Ossigeno infinito | sott'acqua il fiato non finisce; in Tomb Raider III l'acqua gelida non raffredda Lara |
 | A prova di fuoco | fiamme, lanciafiamme e lava non fanno nulla, nemmeno a camminarci sopra |
 | Volo | Lara nuota nell'aria, ovunque; quando lo spegni, cade |

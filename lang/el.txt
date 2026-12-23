@@ -2,7 +2,7 @@
 Cheats = Κόλπα
 Off at every start, never saved = Κλειστά σε κάθε εκκίνηση, δεν αποθηκεύονται ποτέ
 God Mode = Αθανασία
-Her health stays full. Traps, boulders and falls do not kill her. = Η υγεία της μένει γεμάτη. Παγίδες, βράχοι και πτώσεις δεν τη σκοτώνουν.
+Her health does not drop. Traps, boulders and falls do not kill her. = Η υγεία της δεν μειώνεται. Παγίδες, βράχοι και πτώσεις δεν τη σκοτώνουν.
 Infinite Oxygen = Άπειρο οξυγόνο
 She never runs out of breath under water. = Δεν της τελειώνει ποτέ ο αέρας κάτω από το νερό.
 She never runs out of breath under water, and icy water does not chill her. = Δεν της τελειώνει ποτέ ο αέρας κάτω από το νερό και δεν παγώνει στο παγωμένο νερό.

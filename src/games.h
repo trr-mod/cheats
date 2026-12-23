@@ -70,7 +70,7 @@ constexpr uint32_t ANIM_FIRST_FRAME  = 0x14;      // int16
 constexpr int16_t  ANIM_STOP = 11, ANIM_FALL_FORWARD = 34, ANIM_TREAD = 108,   // Lara's: standing; falling, as out of water;
                   ANIM_CROUCH = 222;                                           // floating under water; crouching (TR3)
 enum LaraState : int16_t {
-    ST_STOP = 2, ST_FORWARD_JUMP = 3, ST_FAST_FALL = 9, ST_REACH = 11, ST_TREAD = 13, ST_SLIDE = 24, ST_BACK_JUMP = 25,
+    ST_STOP = 2, ST_FORWARD_JUMP = 3, ST_DEATH = 8, ST_FAST_FALL = 9, ST_REACH = 11, ST_TREAD = 13, ST_SLIDE = 24, ST_BACK_JUMP = 25,
     ST_RIGHT_JUMP = 26, ST_LEFT_JUMP = 27, ST_UP_JUMP = 28, ST_FALL_BACK = 29, ST_SLIDE_BACK = 32,
     ST_CROUCH = 71, ST_CROUCH_ROLL = 72, ST_CRAWL_STOP = 80, ST_CRAWL = 81, ST_CRAWL_LEFT = 84, ST_CRAWL_RIGHT = 85, ST_CRAWL_BACK = 86   // TR3
 };
@@ -85,6 +85,7 @@ struct Game {
     uint32_t lara_control;         // void LaraControl(...)
     uint32_t lara_item;            // ITEM*, null between levels
     uint32_t lara_info;            // LARA_INFO
+    uint32_t level_timer;          // int32: ticks played in this level; a save brings its own
     uint32_t iface;                // the exe's table
     // What the poll of this tick gave (its result, and the start of its block). With the keyboard an axis is positive for both
     // directions: the bits say which.
@@ -114,6 +115,8 @@ struct Game {
     uint32_t test_triggers;        // TR2, 3: void (uint16* floor data, int heavy): the same is part of this; heavy: not hers
     uint32_t fire_control;         // TR2, 3: void (int16 fx): what a flamethrower spits; as a flame, but not with water status 3
     uint32_t weapon_hit;           // void (ITEM*, int16 gun, int damage): before a hit of hers takes hit points from it
+    uint32_t hurt_lara;            // int (int damage, int the same in another mode, uint time, bool, ITEM* by): takes it from her
+                                   // hit points, under 0 = all of them; returns what it took
     // LARA_INFO, only TR2 and 3:
     uint32_t info_vehicle;         // int16: the item she rides, -1 none
     uint32_t info_flags;           // uint16
@@ -133,8 +136,8 @@ constexpr const char AIR_DESC[] = "She never runs out of breath under water.";
 constexpr uint16_t INFO_EXTRA_ANIM = 4;           // info_flags: an animation of its own (a shark has her...)
 
 inline constexpr Game TR1 = {
-    TRML_GAME_TR1, 0x299D0, 0x33EA90, 0x33E8E0, 0x420D70, 0x420A74, 0x420CC0, 0x420CC4, 0x420C30, 0x420D68, 0x420A60, 0x420D78,
-    0x420D80, 0x420DA0, 191, 0x1FED0, 0x1F7D0, 0x54730, 0x4F4BE6, 0x266A0, 0x6890, 0x47B60, 0x48470, 0x48120, 0, 0, 0x48B40, 0, 0, 0, 0, 0, 0,
+    TRML_GAME_TR1, 0x299D0, 0x33EA90, 0x33E8E0, 0x4F4BD0, 0x420D70, 0x420A74, 0x420CC0, 0x420CC4, 0x420C30, 0x420D68, 0x420A60, 0x420D78,
+    0x420D80, 0x420DA0, 191, 0x1FED0, 0x1F7D0, 0x54730, 0x4F4BE6, 0x266A0, 0x6890, 0x47B60, 0x48470, 0x48120, 0, 0, 0x48B40, 0x5AEF0, 0, 0, 0, 0, 0, 0,
     false,
     {84, 4},                                                    // pistols, shotgun, magnums, uzis
     {{89, 20}, {90, 10}, {91, 10}}, {{93, 10}, {94, 10}},
@@ -142,8 +145,8 @@ inline constexpr Game TR1 = {
     "Medipacks, and everything still lying in this level, keys too. Not the Scion.", AIR_DESC};   // (that ends the level or starts a scene)
 
 inline constexpr Game TR2 = {
-    TRML_GAME_TR2, 0x53640, 0x37CBB0, 0x37CA00, 0x434EB0, 0x434EA0, 0x434D60, 0x434D64, 0x434D30, 0x45EEE0, 0x434B58, 0x532700,
-    0x45EEE8, 0x45EF00, 265, 0x3AF80, 0x3A650, 0x85F70, 0x532D42, 0x45BF0, 0x9E10, 0x7D040, 0x7D920, 0, 0xE040, 0x5CF70, 0x7DEA0, 0x28,
+    TRML_GAME_TR2, 0x53640, 0x37CBB0, 0x37CA00, 0x532D2C, 0x434EB0, 0x434EA0, 0x434D60, 0x434D64, 0x434D30, 0x45EEE0, 0x434B58, 0x532700,
+    0x45EEE8, 0x45EF00, 265, 0x3AF80, 0x3A650, 0x85F70, 0x532D42, 0x45BF0, 0x9E10, 0x7D040, 0x7D920, 0, 0xE040, 0x5CF70, 0x7DEA0, 0x8C3F0, 0x28,
     0x3C, 0, 0, 0, 0, true,
     {135, 7},                                                   // pistols, shotgun, automatics, uzis, harpoon, M16, grenades
     {{143, 20}, {144, 10}, {145, 10}, {146, 10}, {147, 10}, {148, 10}}, {{149, 10}, {150, 10}, {151, 5}},   // (151: flares)
@@ -151,8 +154,8 @@ inline constexpr Game TR2 = {
     "Medipacks, flares, and everything still lying in this level, keys too. Not the secrets.", AIR_DESC};
 
 inline constexpr Game TR3 = {
-    TRML_GAME_TR3, 0x76830, 0x3D6AD0, 0x3D6920, 0x496C58, 0x496C54, 0x496C20, 0x496C24, 0x495E30, 0x496D00, 0x495C58, 0x4C0D28,
-    0x4C0D30, 0x4C0D40, 376, 0x4FD40, 0x4F2C0, 0xCFD70, 0x594E3E, 0x57270, 0x16F40, 0xBF8E0, 0, 0, 0x234C0, 0x27680, 0xC4E50, 0x28,
+    TRML_GAME_TR3, 0x76830, 0x3D6AD0, 0x3D6920, 0x594E28, 0x496C58, 0x496C54, 0x496C20, 0x496C24, 0x495E30, 0x496D00, 0x495C58, 0x4C0D28,
+    0x4C0D30, 0x4C0D40, 376, 0x4FD40, 0x4F2C0, 0xCFD70, 0x594E3E, 0x57270, 0x16F40, 0xBF8E0, 0, 0, 0x234C0, 0x27680, 0xC4E50, 0xF40A0, 0x28,
     0x3C, 0x30, 0x32, 0x36, 0x80, true,
     {160, 8},                                                   // pistols, shotgun, Desert Eagle, uzis, harpoon, MP5, rockets, grenades
     {{169, 20}, {170, 10}, {171, 10}, {172, 10}, {173, 10}, {174, 10}, {175, 10}}, {{176, 10}, {177, 10}, {178, 5}},   // (178: flares)

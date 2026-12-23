@@ -2,7 +2,7 @@
 Cheats = Kody
 Off at every start, never saved = Wyłączone przy każdym starcie, nigdy niezapisywane
 God Mode = Nieśmiertelność
-Her health stays full. Traps, boulders and falls do not kill her. = Jej zdrowie jest zawsze pełne. Pułapki, głazy i upadki jej nie zabijają.
+Her health does not drop. Traps, boulders and falls do not kill her. = Jej zdrowie nie spada. Pułapki, głazy i upadki jej nie zabijają.
 Infinite Oxygen = Nieskończony tlen
 She never runs out of breath under water. = Pod wodą nigdy nie kończy jej się powietrze.
 She never runs out of breath under water, and icy water does not chill her. = Pod wodą nigdy nie kończy jej się powietrze, a lodowata woda jej nie wychładza.

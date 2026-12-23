@@ -2,7 +2,7 @@
 Cheats = Cheats
 Off at every start, never saved = Uit bij elke start, nooit opgeslagen
 God Mode = Onsterfelijk
-Her health stays full. Traps, boulders and falls do not kill her. = Haar gezondheid blijft vol. Vallen, rotsblokken en een val doden haar niet.
+Her health does not drop. Traps, boulders and falls do not kill her. = Haar gezondheid daalt niet. Vallen, rotsblokken en een val doden haar niet.
 Infinite Oxygen = Oneindig zuurstof
 She never runs out of breath under water. = Onder water raakt haar adem nooit op.
 She never runs out of breath under water, and icy water does not chill her. = Onder water raakt haar adem nooit op, en ijskoud water koelt haar niet af.

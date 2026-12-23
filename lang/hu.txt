@@ -2,7 +2,7 @@
 Cheats = Csalások
 Off at every start, never saved = Minden indításkor kikapcsolva, sosem mentődnek
 God Mode = Halhatatlanság
-Her health stays full. Traps, boulders and falls do not kill her. = Az életereje tele marad. Csapdák, sziklák és zuhanások nem ölik meg.
+Her health does not drop. Traps, boulders and falls do not kill her. = Az életereje nem csökken. Csapdák, sziklák és zuhanások nem ölik meg.
 Infinite Oxygen = Végtelen oxigén
 She never runs out of breath under water. = A víz alatt sosem fogy el a levegője.
 She never runs out of breath under water, and icy water does not chill her. = A víz alatt sosem fogy el a levegője, és a jeges vízben nem hűl ki.

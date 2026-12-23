@@ -2,7 +2,7 @@
 Cheats = Snyd
 Off at every start, never saved = Slået fra ved hver start, gemmes aldrig
 God Mode = Udødelighed
-Her health stays full. Traps, boulders and falls do not kill her. = Hendes helbred forbliver fuldt. Fælder, klippeblokke og fald dræber hende ikke.
+Her health does not drop. Traps, boulders and falls do not kill her. = Hendes helbred falder ikke. Fælder, klippeblokke og fald dræber hende ikke.
 Infinite Oxygen = Uendelig ilt
 She never runs out of breath under water. = Hun løber aldrig tør for luft under vandet.
 She never runs out of breath under water, and icy water does not chill her. = Hun løber aldrig tør for luft under vandet og bliver ikke kold i iskoldt vand.

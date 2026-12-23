@@ -2,7 +2,7 @@
 Cheats = Hileler
 Off at every start, never saved = Her başlangıçta kapalı, asla kaydedilmez
 God Mode = Ölümsüzlük
-Her health stays full. Traps, boulders and falls do not kill her. = Sağlığı hep dolu kalır. Tuzaklar, kayalar ve düşüşler onu öldürmez.
+Her health does not drop. Traps, boulders and falls do not kill her. = Sağlığı azalmaz. Tuzaklar, kayalar ve düşüşler onu öldürmez.
 Infinite Oxygen = Sonsuz oksijen
 She never runs out of breath under water. = Su altında nefesi hiç bitmez.
 She never runs out of breath under water, and icy water does not chill her. = Su altında nefesi hiç bitmez, buz gibi su da onu üşütmez.

@@ -2,7 +2,7 @@
 Cheats = チート
 Off at every start, never saved = 起動するたびにオフ、保存されません
 God Mode = 無敵モード
-Her health stays full. Traps, boulders and falls do not kill her. = 体力が減りません。罠、岩、落下でも死にません。
+Her health does not drop. Traps, boulders and falls do not kill her. = 体力が減りません。罠、岩、落下でも死にません。
 Infinite Oxygen = 酸素無限
 She never runs out of breath under water. = 水中で息が切れることはありません。
 She never runs out of breath under water, and icy water does not chill her. = 水中で息が切れることはなく、氷水で体が冷えることもありません。

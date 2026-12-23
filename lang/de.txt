@@ -2,7 +2,7 @@
 Cheats = Cheats
 Off at every start, never saved = Bei jedem Start aus, nie gespeichert
 God Mode = Gottmodus
-Her health stays full. Traps, boulders and falls do not kill her. = Ihre Gesundheit bleibt voll. Fallen, Felsbrocken und Stürze töten sie nicht.
+Her health does not drop. Traps, boulders and falls do not kill her. = Ihre Gesundheit sinkt nicht. Fallen, Felsbrocken und Stürze töten sie nicht.
 Infinite Oxygen = Unendlich Sauerstoff
 She never runs out of breath under water. = Unter Wasser geht ihr nie die Luft aus.
 She never runs out of breath under water, and icy water does not chill her. = Unter Wasser geht ihr nie die Luft aus, und eiskaltes Wasser kühlt sie nicht aus.

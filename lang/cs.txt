@@ -2,7 +2,7 @@
 Cheats = Cheaty
 Off at every start, never saved = Po každém spuštění vypnuté, nikdy se neukládají
 God Mode = Nesmrtelnost
-Her health stays full. Traps, boulders and falls do not kill her. = Zdraví zůstává plné. Pasti, balvany ani pády ji nezabijí.
+Her health does not drop. Traps, boulders and falls do not kill her. = Zdraví jí neubývá. Pasti, balvany ani pády ji nezabijí.
 Infinite Oxygen = Nekonečný kyslík
 She never runs out of breath under water. = Pod vodou jí nikdy nedojde dech.
 She never runs out of breath under water, and icy water does not chill her. = Pod vodou jí nikdy nedojde dech a v ledové vodě neprochladne.

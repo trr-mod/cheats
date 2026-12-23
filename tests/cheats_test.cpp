@@ -178,14 +178,69 @@ static void protection() {
     CHECK(her(tomb::ITEM_HITPOINTS) == 1000 && posed(tomb::ANIM_STOP, tomb::ST_STOP) && her(tomb::ITEM_SPEED) == 0);
     CHECK(her_info(tomb::INFO_GUN_STATUS) == 0);
     her(tomb::ITEM_HITPOINTS) = 0;                    // a boulder, between two of her moves
-    tick([] { CHECK(her(tomb::ITEM_HITPOINTS) == 1000); });
+    her(tomb::ITEM_ANIM) = 139;
+    tick([] { CHECK(her(tomb::ITEM_HITPOINTS) == 1000 && posed(tomb::ANIM_STOP, tomb::ST_STOP)); });
     in_the_air(tomb::ST_FORWARD_JUMP);
-    tick([] { her(tomb::ITEM_HITPOINTS) = -1; });
+    tick([] { her(tomb::ITEM_HITPOINTS) = -1; her(tomb::ITEM_STATE + 2) = tomb::ST_DEATH; });
     CHECK(her(tomb::ITEM_HITPOINTS) == 1000 && posed(tomb::ANIM_FALL_FORWARD, tomb::ST_FORWARD_JUMP) && (her_flags() & tomb::ITEM_AIRBORNE));
     stand();
     her_info(tomb::INFO_WATER_STATUS) = 1;
     tick([] { her(tomb::ITEM_HITPOINTS) = -1; });
     CHECK(her(tomb::ITEM_HITPOINTS) == 1000 && her(tomb::ITEM_FRAME) == 0);
+
+    // Hurt already as it comes on: she keeps what she has, no more and no less.
+    auto& clock = mem<int32_t>(tomb::now->level_timer);
+    auto hurt = [&](int16_t points) {
+        stand();
+        only({});
+        her(tomb::ITEM_HITPOINTS) = points;
+        tick();
+        only({"god"});
+        ++clock;
+        tick();
+        return her(tomb::ITEM_HITPOINTS) == points;
+    };
+    CHECK(hurt(300));
+    tick([] { her(tomb::ITEM_HITPOINTS) -= 50; });
+    CHECK(her(tomb::ITEM_HITPOINTS) == 300);
+    her(tomb::ITEM_HITPOINTS) = 100;                  // an enemy, between two of her moves
+    tick([] { CHECK(her(tomb::ITEM_HITPOINTS) == 300); });
+    for (const int16_t left : {0, -1, -400}) {
+        her(tomb::ITEM_HITPOINTS) = left;
+        tick([] { CHECK(her(tomb::ITEM_HITPOINTS) == 300); });
+        tick([&] { her(tomb::ITEM_HITPOINTS) = left; her(tomb::ITEM_STATE) = tomb::ST_DEATH; });
+        CHECK(her(tomb::ITEM_HITPOINTS) == 300 && posed(tomb::ANIM_STOP, tomb::ST_STOP));
+    }
+    her(tomb::ITEM_ANIM) = 0;                         // running, and out of hit points in every tick: she runs on
+    her(tomb::ITEM_STATE) = her(tomb::ITEM_STATE + 2) = 1;
+    her(tomb::ITEM_SPEED) = 47;
+    tick();
+    for (int i = 0; i < 5; ++i) {
+        her(tomb::ITEM_HITPOINTS) = -5;
+        tick([] { CHECK(her(tomb::ITEM_HITPOINTS) == 300); her(tomb::ITEM_HITPOINTS) = -5; });
+        CHECK(her(tomb::ITEM_HITPOINTS) == 300 && her(tomb::ITEM_ANIM) == 0 && her(tomb::ITEM_STATE) == 1 && her(tomb::ITEM_SPEED) == 47);
+    }
+    her(tomb::ITEM_HITPOINTS) += 500;                 // a medipack
+    tick([] { her(tomb::ITEM_HITPOINTS) -= 200; });
+    CHECK(her(tomb::ITEM_HITPOINTS) == 800);
+    only({});                                        // off: she is hurt again; on: from there
+    tick([] { her(tomb::ITEM_HITPOINTS) -= 200; });
+    only({"god"});
+    tick([] { her(tomb::ITEM_HITPOINTS) -= 200; });
+    CHECK(her(tomb::ITEM_HITPOINTS) == 600);
+    for (const int32_t to : {5000, 200, 0}) {        // a save from later, one from earlier, the level again: with less
+        CHECK(hurt(900));
+        clock = to;
+        her(tomb::ITEM_HITPOINTS) = 250;
+        tick([] { CHECK(her(tomb::ITEM_HITPOINTS) == 250); her(tomb::ITEM_HITPOINTS) = -1; });
+        CHECK(her(tomb::ITEM_HITPOINTS) == 250);
+    }
+    clock += 1000;                                   // the clock went on in the inventory, just as something killed her
+    her(tomb::ITEM_HITPOINTS) = -1;
+    tick();
+    CHECK(her(tomb::ITEM_HITPOINTS) == 250);
+    clock = 0;
+    tick();
 
     stand();
     only({});
@@ -298,20 +353,23 @@ static void vehicles() {                             // she rides item 5: nothin
     }
     CHECK(her(tomb::ITEM_FALL_SPEED) == 150 && her(tomb::ITEM_STATE) == tomb::ST_SLIDE);
     her_flags() = 0;
-    tick([] { her(tomb::ITEM_HITPOINTS) = -1; });
+    tick([] { her(tomb::ITEM_HITPOINTS) = -1; her(tomb::ITEM_STATE + 2) = tomb::ST_DEATH; });
     CHECK(her(tomb::ITEM_HITPOINTS) == 1000 && her(tomb::ITEM_ANIM) == 99);
     her_info(tomb::now->info_vehicle) = -1;
     // A shark has her: she is let go.
     stand();
     her_info(tomb::INFO_WATER_STATUS) = 1;
+    only({"god"});
+    her_info(tomb::INFO_AIR) = 900;
+    tick();
     her_info(tomb::now->info_flags) = 0x15;
-    tick([] { her(tomb::ITEM_HITPOINTS) = -1; });
-    CHECK(posed(tomb::ANIM_TREAD, tomb::ST_TREAD) && her_info(tomb::now->info_flags) == 0x11);
+    tick([] { her(tomb::ITEM_HITPOINTS) = her_info(tomb::INFO_AIR) = -1; });
+    CHECK(posed(tomb::ANIM_TREAD, tomb::ST_TREAD) && her_info(tomb::now->info_flags) == 0x11 && her_info(tomb::INFO_AIR) == 900);
     // Wading she is on her feet.
     stand();
     her_info(tomb::INFO_WATER_STATUS) = 4;
     only({"god"});
-    tick([] { her(tomb::ITEM_HITPOINTS) = -1; });
+    tick([] { her(tomb::ITEM_HITPOINTS) = -1; her(tomb::ITEM_STATE) = tomb::ST_DEATH; });
     CHECK(posed(tomb::ANIM_STOP, tomb::ST_STOP));
     her_info(tomb::now->info_flags) = 0;
     stand();
@@ -505,6 +563,11 @@ static void fake_game() {
     };
     for (const uint32_t rva : {tomb::now->flame_control, tomb::now->lava_fx_control, tomb::now->fire_control})
         if (rva) g_originals[rva] = reinterpret_cast<void*>(burns);
+    g_originals[tomb::now->hurt_lara] = reinterpret_cast<void*>(+[](int damage, int, uint32_t, int, void*) {
+        her(tomb::ITEM_HITPOINTS) = damage < 0 ? int16_t(-1) : static_cast<int16_t>(her(tomb::ITEM_HITPOINTS) - damage);
+        her_flags() |= tomb::ITEM_HIT;
+        return damage;
+    });
     g_originals[tomb::now->weapon_hit] = reinterpret_cast<void*>(+[](uint8_t* item, int16_t, int damage) {
         ++g_hits;
         g_hit_points = at<int16_t>(item, tomb::ITEM_HITPOINTS);
@@ -516,6 +579,46 @@ static void fake_game() {
     game_memory();
 }
 template <class F> static F* hook(uint32_t rva) { return reinterpret_cast<F*>(const_cast<void*>(g_hooks.at(rva))); }
+
+// What she has left, and what the game is told, right after a hit: before anything else could mend it, or draw it.
+static void hits(int (*hurt)(int, int, uint32_t, int, void*)) {
+    for (const int16_t points : {1000, 10}) {
+        stand();
+        only({});
+        her(tomb::ITEM_HITPOINTS) = points;
+        tick();
+        CHECK(hurt(2, 2, 0, 0, nullptr) == 2 && her(tomb::ITEM_HITPOINTS) == points - 2 && (her_flags() & tomb::ITEM_HIT));
+        her(tomb::ITEM_HITPOINTS) = points;
+        her_flags() = 0;
+        only({"god"});
+        tick();
+        for (int i = 0; i < 20; ++i) {               // flames, many in every tick; and more than she has left
+            for (const int damage : {2, 2, 2, 150}) {
+                CHECK(hurt(damage, damage, 0, 0, nullptr) == 0);
+                CHECK(her(tomb::ITEM_HITPOINTS) == points && !(her_flags() & tomb::ITEM_HIT));
+            }
+            tick();
+        }
+        CHECK(hurt(-1, -1, 0, 0, nullptr) < 0 && her(tomb::ITEM_HITPOINTS) == -1);          // a boulder
+        her(tomb::ITEM_ANIM) = 139;
+        tick();
+        CHECK(her(tomb::ITEM_HITPOINTS) == points && posed(tomb::ANIM_STOP, tomb::ST_STOP));
+        CHECK(hurt(10000, 10000, 0, 0, nullptr) == 10000 && her(tomb::ITEM_HITPOINTS) < 1);  // a T. rex
+        tick();
+        CHECK(her(tomb::ITEM_HITPOINTS) == points);
+    }
+    only({});
+    tick();
+    her(tomb::ITEM_HITPOINTS) = 0;                    // dead already
+    tick();
+    only({"god"});
+    tick();
+    hurt(5, 5, 0, 0, nullptr);
+    CHECK(her(tomb::ITEM_HITPOINTS) == -5);
+    stand();
+    only({});
+    tick();
+}
 
 static void lava_floor() {                            // with nothing else on it
     static const uint16_t data = tomb::FD_LAVA | tomb::FD_LAST;
@@ -729,6 +832,7 @@ static void real_code() {
             CHECK(any);
         }
     });
+    guarded("a hit", [] { hits(reinterpret_cast<int (*)(int, int, uint32_t, int, void*)>(g_base + tomb::now->hurt_lara)); });
     guarded("a lava floor", [] {
         mem<int16_t>(P.free_effect) = -1;   // (no room for new flames)
         only({"fireproof"});
@@ -873,6 +977,24 @@ static void real_code() {
             printf("    a spit of fire, fireproof %d: hit points %d\n", on, her(tomb::ITEM_HITPOINTS));
             CHECK((her(tomb::ITEM_HITPOINTS) == 1000) == on && her_info(tomb::INFO_WATER_STATUS) == 0);
         }
+        only({});                                    // God Mode, hardly alive, and fire all the time, drawn or not
+        stand();
+        her(tomb::ITEM_HITPOINTS) = 2;
+        her(tomb::ITEM_FRAME) = 1000 + tomb::ANIM_STOP;
+        tick();
+        only({"god"});
+        tick();
+        for (int i = 0; i < 60; ++i) {
+            memset(fx, 0, sizeof fx);
+            at<int32_t>(fx, 0) = at<int32_t>(fx, 8) = 1536;
+            at<int32_t>(fx, 4) = -300;
+            at<int16_t>(fx, 0x36) = 20;
+            fire(0);
+            CHECK(her(tomb::ITEM_HITPOINTS) == 2);
+            if (i % 2) tick();
+        }
+        only({});
+        tick();
     });
     guarded("the inventory", [] {
         only({});
@@ -942,6 +1064,7 @@ int main(int argc, char** argv) {
         real_code();
     } else {
         fake_hooks();
+        hits(hook<int(int, int, uint32_t, int, void*)>(tomb::now->hurt_lara));
         fake_weapons();
         fake_giving();
         refused_hooks();

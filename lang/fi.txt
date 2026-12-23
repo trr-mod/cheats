@@ -2,7 +2,7 @@
 Cheats = Huijaukset
 Off at every start, never saved = Pois päältä joka käynnistyksessä, ei tallenneta
 God Mode = Kuolemattomuus
-Her health stays full. Traps, boulders and falls do not kill her. = Terveys pysyy täynnä. Ansat, lohkareet ja putoamiset eivät tapa häntä.
+Her health does not drop. Traps, boulders and falls do not kill her. = Terveys ei vähene. Ansat, lohkareet ja putoamiset eivät tapa häntä.
 Infinite Oxygen = Rajaton happi
 She never runs out of breath under water. = Ilma ei koskaan lopu veden alla.
 She never runs out of breath under water, and icy water does not chill her. = Ilma ei koskaan lopu veden alla, eikä jääkylmä vesi kylmetä häntä.

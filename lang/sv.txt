@@ -2,7 +2,7 @@
 Cheats = Fusk
 Off at every start, never saved = Av vid varje start, sparas aldrig
 God Mode = Odödlighet
-Her health stays full. Traps, boulders and falls do not kill her. = Hennes hälsa är alltid full. Fällor, stenblock och fall dödar henne inte.
+Her health does not drop. Traps, boulders and falls do not kill her. = Hennes hälsa minskar inte. Fällor, stenblock och fall dödar henne inte.
 Infinite Oxygen = Oändligt med syre
 She never runs out of breath under water. = Luften tar aldrig slut under vatten.
 She never runs out of breath under water, and icy water does not chill her. = Luften tar aldrig slut under vatten, och iskallt vatten kyler inte ner henne.

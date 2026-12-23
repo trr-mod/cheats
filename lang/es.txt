@@ -2,7 +2,7 @@
 Cheats = Trucos
 Off at every start, never saved = Desactivados en cada inicio, nunca se guardan
 God Mode = Modo Dios
-Her health stays full. Traps, boulders and falls do not kill her. = Su salud sigue al máximo. Trampas, rocas y caídas no la matan.
+Her health does not drop. Traps, boulders and falls do not kill her. = Su salud no baja. Trampas, rocas y caídas no la matan.
 Infinite Oxygen = Oxígeno infinito
 She never runs out of breath under water. = Nunca se queda sin aire bajo el agua.
 She never runs out of breath under water, and icy water does not chill her. = Nunca se queda sin aire bajo el agua, y el agua helada no la enfría.

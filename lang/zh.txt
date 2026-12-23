@@ -2,7 +2,7 @@
 Cheats = 作弊
 Off at every start, never saved = 每次启动时关闭，不会保存
 God Mode = 无敌模式
-Her health stays full. Traps, boulders and falls do not kill her. = 生命值始终保持全满。陷阱、滚石和坠落都不会致死。
+Her health does not drop. Traps, boulders and falls do not kill her. = 生命值不会减少。陷阱、滚石和坠落都不会致死。
 Infinite Oxygen = 无限氧气
 She never runs out of breath under water. = 在水下永远不会缺氧。
 She never runs out of breath under water, and icy water does not chill her. = 在水下永远不会缺氧，在冰水中也不会受冻。

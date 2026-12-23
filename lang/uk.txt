@@ -2,7 +2,7 @@
 Cheats = Чити
 Off at every start, never saved = Вимкнені під час кожного запуску, не зберігаються
 God Mode = Безсмертя
-Her health stays full. Traps, boulders and falls do not kill her. = Здоров'я завжди повне. Пастки, валуни й падіння її не вбивають.
+Her health does not drop. Traps, boulders and falls do not kill her. = Здоров'я не зменшується. Пастки, валуни й падіння її не вбивають.
 Infinite Oxygen = Нескінченний кисень
 She never runs out of breath under water. = Під водою в неї ніколи не закінчується повітря.
 She never runs out of breath under water, and icy water does not chill her. = Під водою в неї ніколи не закінчується повітря, і в крижаній воді вона не мерзне.
