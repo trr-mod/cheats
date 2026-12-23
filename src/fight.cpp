@@ -1,5 +1,7 @@
-// One-Hit Kills.
+// One-Hit Kills, Infinite Ammo.
 #include "cheats.h"
+
+#include <iterator>
 
 namespace cheats {
 
@@ -29,7 +31,41 @@ void weapon_hit(uint8_t* item, int16_t gun, int damage) {
     if (hp > 1) hp = 1;
 }
 
+// ---- Infinite Ammo ----
+// All her shots are fired while she moves, a harpoon from the submarine of TR3 too. For that time every gun that is not empty
+// has some rounds more, and then again what it had: with the last round she neither runs dry between two hands or six pellets,
+// nor changes to the pistols. The harpoon gun is given as many as make her reload after every fourth shot, as always.
+
+constexpr int32_t LENT = 12;                         // more than she fires in one tick, and a multiple of 4
+int32_t g_had[std::size(tomb::TR1.rounds)] = {}, g_lent[std::size(tomb::TR1.rounds)] = {};
+int32_t g_harpoons = 0;                              // fired with the cheat on
+
 }  // namespace
+
+void ammo_pre() {
+    for (size_t i = 0; i < std::size(g_had); ++i) {
+        const uint32_t field = tomb::now->rounds[i];
+        g_lent[i] = 0;
+        if (!on[AMMO] || !field) continue;
+        int32_t& left = at<int32_t>(info(), field);
+        if (left < 1) continue;
+        g_had[i] = left;
+        g_lent[i] = LENT;
+        if (field == tomb::now->harpoons) g_lent[i] += -(left + g_harpoons) & 3;
+        left += g_lent[i];
+    }
+}
+
+void ammo_post() {
+    for (size_t i = 0; i < std::size(g_had); ++i) {
+        if (!g_lent[i]) continue;
+        int32_t& left = at<int32_t>(info(), tomb::now->rounds[i]);
+        const int32_t rest = left - g_lent[i];
+        if (rest < g_had[i] && tomb::now->rounds[i] == tomb::now->harpoons) g_harpoons += g_had[i] - rest;
+        left = rest > g_had[i] ? rest : g_had[i];    // (more: she picked some up)
+        g_lent[i] = 0;
+    }
+}
 
 bool hook_weapons(trml::Mod& mod) {
     const uint32_t rva = tomb::now->weapon_hit;

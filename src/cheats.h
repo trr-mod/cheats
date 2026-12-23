@@ -8,7 +8,7 @@
 
 namespace cheats {
 
-enum Cheat { GOD, AIR, FIREPROOF, FLY, FEATHER, FOOTING, DOUBLE_JUMP, INFINITE_JUMP, ONE_HIT, CHEATS };
+enum Cheat { GOD, AIR, FIREPROOF, FLY, FEATHER, FOOTING, DOUBLE_JUMP, INFINITE_JUMP, ONE_HIT, AMMO, SUPPLIES, CHEATS };
 extern bool on[CHEATS];              // as the menu had them when this tick began
 
 extern uint8_t* base;                // the game's DLL
@@ -30,10 +30,13 @@ void protect_pre(uint8_t* item);
 void protect_post(uint8_t* item);
 void move_pre(uint8_t* item);
 void move_post(uint8_t* item);
+void ammo_pre();
+void ammo_post();                    // also when she is gone by then: it takes back what ammo_pre lent
 bool hook_harm(trml::Mod&);          // false = God Mode works only before and after she moves
 bool hook_fire(trml::Mod&);          // false = that cheat cannot work
 bool hook_slopes(trml::Mod&);
 bool hook_weapons(trml::Mod&);
+bool hook_supplies(trml::Mod&);
 
 int give_weapons();                  // the guns that are new
 struct Given { int medipacks, found; };

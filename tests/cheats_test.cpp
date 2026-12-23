@@ -573,6 +573,7 @@ static void fake_game() {
         g_hit_points = at<int16_t>(item, tomb::ITEM_HITPOINTS);
         g_hit_damage = damage;
     });
+    g_originals[tomb::now->inv_remove_item] = reinterpret_cast<void*>(+[](int o) { return g_added[o] > 0 ? g_added[o]--, 1 : 0; });
     g_originals[tomb::now->test_slide] = reinterpret_cast<void*>(+[](uint8_t*, uint8_t*) { return 1; });
     g_originals[tomb::now->coll_info] =
         reinterpret_cast<void*>(+[](uint8_t* c, int, int, int, int16_t, int) { g_coll_flags = at<uint16_t>(c, tomb::COLL_FLAGS); });
@@ -706,6 +707,70 @@ static void fake_weapons() {
     CHECK(hit(7, 500) == 500);
 }
 
+// What `rounds` of a gun are after `ticks` in each of which `shots` are fired, or as many as there are.
+static int32_t after(uint32_t gun, int32_t rounds, int shots, int ticks = 1) {
+    int32_t& left = at<int32_t>(g_base + tomb::now->lara_info, gun);
+    left = rounds;
+    for (int i = 0; i < ticks; ++i)
+        tick([&] {
+            for (int s = 0; s < shots; ++s) {
+                CHECK((left > 0) == (rounds > 0));    // she never finds a gun empty that is not
+                if (left > 0) --left;
+            }
+            CHECK(rounds < 1 || left > 0);
+        });
+    return left;
+}
+
+static void ammo() {
+    stand();
+    only({});
+    const uint32_t gun = tomb::now->rounds[0];
+    int32_t& left = at<int32_t>(g_base + tomb::now->lara_info, gun);
+    left = 50;
+    tick([&] { left -= 2; });
+    CHECK(left == 48);
+    only({"ammo"});
+    int guns = 0;
+    for (const uint32_t g : tomb::now->rounds) {
+        if (!g) continue;
+        ++guns;
+        for (const int32_t rounds : {1, 2, 3, 4, 5, 6, 50, 5000}) CHECK(after(g, rounds, 0) == rounds && after(g, rounds, 6, 9) == rounds);
+        CHECK(after(g, 0, 2) == 0);                  // empty stays empty
+    }
+    CHECK(guns == tomb::now->guns.count - 1);        // all but the pistols
+    left = 50;
+    tick([&] { left += 40; });                       // picked up
+    CHECK(left == 90);
+    left = 0;
+    tick([&] { left += 40; });
+    CHECK(left == 40);
+    tick([&] { left -= 2; mem<uint8_t*>(tomb::now->lara_item) = nullptr; });   // she is gone: what was lent is not left there
+    CHECK(left == 40);
+    mem<uint8_t*>(tomb::now->lara_item) = g_her;
+    tick([&] { left -= 2; g_rows.at("ammo").value = 0; });   // off in the middle of it
+    CHECK(left == 40);
+    tick([&] { CHECK(left == 40); left -= 2; });
+    CHECK(left == 38);
+    if (tomb::now->harpoons) {                       // she reloads after a shot that leaves a multiple of 4: every fourth
+        only({"ammo"});
+        int32_t& harpoons = at<int32_t>(g_base + tomb::now->lara_info, tomb::now->harpoons);
+        for (const int32_t rounds : {1, 2, 3, 4, 41}) {
+            harpoons = rounds;
+            std::vector<int> reloads;
+            for (int shot = 0; shot < 12; ++shot) {
+                tick([&] { if (--harpoons % 4 == 0) reloads.push_back(shot); });
+                tick();                              // (not every tick has a shot)
+                CHECK(harpoons == rounds);
+            }
+            CHECK(reloads.size() == 3 && reloads[1] - reloads[0] == 4 && reloads[2] - reloads[1] == 4);
+        }
+    } else CHECK(tomb::now->bit == TRML_GAME_TR1);
+    only({});
+    for (const uint32_t g : tomb::now->rounds) if (g) at<int32_t>(g_base + tomb::now->lara_info, g) = 0;
+    tick();
+}
+
 static void fake_giving() {
     only({});
     level_items();
@@ -737,6 +802,29 @@ static void fake_giving() {
     her(tomb::ITEM_HITPOINTS) = 1000;
     tick();
     CHECK(g_added.empty() && g_rows.at("given").text == "Not while she is dead");
+}
+
+static void fake_supplies() {
+    static const auto take = [](int o) { return hook<int(int)>(tomb::now->inv_remove_item)(o); };
+    const auto& s = tomb::now->supplies;
+    stand();
+    for (const bool on : {false, true}) {
+        only({});
+        if (on) only({"supplies"});
+        tick();
+        g_added = {{O.key1, 2}, {O.uzi_ammo, 2}};
+        for (int i = 0; i < 3; ++i) {
+            if (!s[i].count) continue;
+            g_added[s[i].object] = 2;
+            CHECK(take(s[i].object) == 1 && g_added[s[i].object] == (on ? 2 : 1));
+            g_added[s[i].object] = 0;
+            CHECK(take(s[i].object) == 0 && g_added[s[i].object] == 0);          // she has none: none stays none
+        }
+        CHECK(take(O.key1) == 1 && g_added[O.key1] == 1 && take(O.uzi_ammo) == 1 && g_added[O.uzi_ammo] == 1);
+    }
+    only({});
+    tick();
+    g_added = {};
 }
 
 static void refused_hooks() {                        // the mod once more, with another mod in the way
@@ -886,6 +974,33 @@ static void real_code() {
         only({});
         tick();
     });
+    guarded("FireWeapon", [] {                       // the guns that fire bullets, at nothing, with one round left
+        static const auto fire = reinterpret_cast<int (*)(int, uint8_t*, uint8_t*, int16_t*)>(
+            g_base + (tomb::now->bit == TRML_GAME_TR1 ? 0x29440 : tomb::now->bit == TRML_GAME_TR2 ? 0x4CAC0 : 0x6B3E0));
+        const uint32_t spheres = tomb::now->bit == TRML_GAME_TR1 ? 0x43E60 : tomb::now->bit == TRML_GAME_TR2 ? 0x789D0 : 0xB4CD0;
+        DWORD old;
+        VirtualProtect(g_base + spheres, 12, PAGE_EXECUTE_READWRITE, &old);           // GetSpheres: nothing there to be hit
+        stub(spheres, reinterpret_cast<void*>(+[](uint8_t*, int32_t (*)[4], int) { return 0; }));
+        static int16_t angles[2] = {};
+        const uint32_t of[] = {tomb::now->rounds[0], tomb::now->rounds[1], tomb::now->rounds[2], tomb::now->harpoons ? 0x178u : 0u};
+        for (int g = 0; g < 4; ++g) {
+            if (!of[g]) continue;
+            int32_t& left = at<int32_t>(g_base + tomb::now->lara_info, of[g]);
+            for (const bool on : {false, true}) {
+                stand();
+                only({});
+                if (on) only({"ammo"});
+                left = 1;
+                int fired = 0;
+                tick([&] { for (int i = 0; i < 2; ++i) fired += fire(g + 2, item_at(9), g_her, angles) != 0; });
+                printf("    gun %d, infinite ammo %d: %d of 2 shots with 1 round, %d left\n", g + 2, on, fired, left);
+                CHECK(fired == (on ? 2 : 1) && left == (on ? 1 : 0));
+            }
+            left = 0;
+        }
+        only({});
+        tick();
+    });
     guarded("LaraControl", [] {                      // the game's own state machine, in a dry room
         static const auto control = reinterpret_cast<void (*)(uintptr_t)>(g_base + tomb::now->lara_control);
         stand();
@@ -1019,6 +1134,36 @@ static void real_code() {
         }
         CHECK(gone(1) && gone(2) && !gone(3) && !gone(4) && gone(6) && gone(7));
     });
+    guarded("UseItem, and a flare being lit", [] {
+        const bool tr1 = tomb::now->bit == TRML_GAME_TR1, tr2 = tomb::now->bit == TRML_GAME_TR2;
+        static const auto has = reinterpret_cast<int (*)(int)>(g_base + tomb::now->inv_request);
+        static const auto use = reinterpret_cast<void (*)(int16_t)>(g_base + (tr1 ? 0x2A620 : tr2 ? 0x54420 : 0x77970));
+        static const auto flare = reinterpret_cast<void (*)()>(g_base + (tr2 ? 0x4DD30 : 0x6D160));
+        for (const bool on : {false, true}) {
+            stand();
+            only({});
+            if (on) only({"supplies"});
+            tick();
+            for (const int o : {O.medi, O.big_medi}) {
+                const int had = has(o);
+                her(tomb::ITEM_HITPOINTS) = 100;
+                use(static_cast<int16_t>(o));
+                printf("    medipack %d, infinite items %d: %d hit points, %d left of %d\n", o, on, her(tomb::ITEM_HITPOINTS), has(o), had);
+                CHECK(had > 0 && her(tomb::ITEM_HITPOINTS) > 100 && has(o) == (on ? had : had - 1));
+            }
+            if (tr1) continue;
+            static void* meshes[64] = {};
+            mem<void**>(tr2 ? 0x4311D0 : 0x4903E0) = meshes;
+            const int box = tomb::now->supplies[2].object, had = has(box);
+            her_info(0x118) = 0x2D;                  // (the frame before the one in which it is taken)
+            flare();
+            printf("    flare, infinite items %d: %d left of %d\n", on, has(box), had);
+            CHECK(had > 0 && her_info(0x118) == 0x2E && has(box) == (on ? had : had - 1));
+            her_info(0x118) = 0;
+        }
+        only({});
+        tick();
+    });
 }
 
 int main(int argc, char** argv) {
@@ -1060,6 +1205,7 @@ int main(int argc, char** argv) {
     slopes();
     jumps();
     switches();
+    ammo();
     if (g_real) {
         real_code();
     } else {
@@ -1067,6 +1213,7 @@ int main(int argc, char** argv) {
         hits(hook<int(int, int, uint32_t, int, void*)>(tomb::now->hurt_lara));
         fake_weapons();
         fake_giving();
+        fake_supplies();
         refused_hooks();
     }
     const int code = finish();

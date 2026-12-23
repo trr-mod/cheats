@@ -1,4 +1,4 @@
-// Give Weapons, Give Items. Between two ticks, as the game's own pickups. What there is to give is in games.h.
+// Infinite Items; Give Weapons, Give Items: between two ticks, as the game's own pickups. What there is to give is in games.h.
 #include "cheats.h"
 
 #include <iterator>
@@ -52,7 +52,22 @@ int collect() {
     return got;
 }
 
+// Medipacks and flares: the game takes one from the inventory with this function, when it has done its work or is lit. Keys and
+// the like are used up as always.
+int (*g_remove)(int) = nullptr;
+
+bool used_up(int object) {
+    const auto& s = tomb::now->supplies;
+    return object == s[0].object || object == s[1].object || (s[2].count && object == s[2].object);
+}
+
+int remove_item(int object) { return on[SUPPLIES] && used_up(object) && carried(object) > 0 ? 1 : g_remove(object); }
+
 }  // namespace
+
+bool hook_supplies(trml::Mod& mod) {
+    return mod.hook(tomb::now->inv_remove_item, {0x48, 0x89, 0x74, 0x24, 0x08}, &remove_item, &g_remove);
+}
 
 int give_weapons() {
     int guns = 0;

@@ -3,7 +3,7 @@
 
 #include <windows.h>
 
-TRML_MOD("cheats", "Cheats", "1.5", "TR Mod Loader", TRML_GAME_TR1 | TRML_GAME_TR2 | TRML_GAME_TR3)
+TRML_MOD("cheats", "Cheats", "1.6", "TR Mod Loader", TRML_GAME_TR1 | TRML_GAME_TR2 | TRML_GAME_TR3)
 
 using trml::tr;
 
@@ -70,12 +70,15 @@ static void give(const uint8_t* item) {
 static void tick(int phase) {
     if (phase == TRML_TICK_PRE)
         for (int i = 0; i < CHEATS; ++i) on[i] = !g_broken[i] && g_switch[i];
+    else
+        ammo_post();
     uint8_t* item = lara();
     if (!item) return;
     if (phase == TRML_TICK_PRE) {
         give(item);
         protect_pre(item);
         move_pre(item);
+        ammo_pre();
     } else {
         move_post(item);
         protect_post(item);
@@ -110,6 +113,10 @@ bool mod_init(trml::Mod& mod) {
          "Press jump in the air as often as you like; hold a direction to go that way.", &flip<INFINITE_JUMP>},
         {"one_hit", "one_hit_key", "One-Hit Kills",
          "Every hit from her weapons kills. Bosses only once they can be hurt.", &flip<ONE_HIT>},
+        {"ammo", "ammo_key", "Infinite Ammo",
+         "Firing uses up no ammo. An empty gun stays empty.", &flip<AMMO>},
+        {"supplies", "supplies_key", "Infinite Items",
+         tomb::now->supplies_desc, &flip<SUPPLIES>},
     };
     const char* const key_desc = "Switches it without the menu. A high tone: on, a low one: off.";
     auto rows = [&](int from, int to) {
@@ -144,6 +151,7 @@ bool mod_init(trml::Mod& mod) {
     g_broken[FIREPROOF] = !hook_fire(mod);
     g_broken[FOOTING] = !hook_slopes(mod);
     g_broken[ONE_HIT] = !hook_weapons(mod);
+    g_broken[SUPPLIES] = !hook_supplies(mod);
     for (int i = 0; i < CHEATS; ++i)
         if (g_broken[i]) {
             trml::log("%s cannot work: the game's code is not as expected (another mod?)", about[i].id);

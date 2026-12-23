@@ -103,6 +103,7 @@ struct Game {
     uint32_t inv_request;          // int (int object): how many of it she carries
     uint32_t inv_add_item;         // int (int object): only what this level has a model for; ammo of a gun she has goes to its
                                    // counter in LARA_INFO
+    uint32_t inv_remove_item;      // int (int object): one fewer; 0 = she had none. Hooked
     uint32_t display_pickup;       // void (int16 object, ITEM*): the picture in the corner
     uint32_t pickup_stat;          // uint8: picked up in this level
     // What happens to her. All of these are hooked.
@@ -126,43 +127,50 @@ struct Game {
     uint32_t info_warmth;          // int16: what is left of it in icy water; then that takes health
     uint16_t swamp;                // TR3: the room flag of a swamp, in which she wades and sinks
     bool wades;                    // it looks at how deep the water is, also in the next room
+    uint32_t rounds[7];            // LARA_INFO, int32 each: what the guns have left, but for the pistols, which are never empty
+    uint32_t harpoons;             // which of these are the harpoons: after every shot that leaves a multiple of 4 she reloads
     // What there is to give.
     Range guns;
     Boxes ammo[7], supplies[4];    // supplies: the first two are the medipacks
     Range collected[8];            // what Give Items picks up
-    const char *items_desc, *air_desc;
+    const char *items_desc, *air_desc, *supplies_desc;
 };
 constexpr const char AIR_DESC[] = "She never runs out of breath under water.";
+constexpr const char SUPPLIES_DESC[] = "Using medipacks and flares does not use them up.";
 constexpr uint16_t INFO_EXTRA_ANIM = 4;           // info_flags: an animation of its own (a shark has her...)
 
 inline constexpr Game TR1 = {
     TRML_GAME_TR1, 0x299D0, 0x33EA90, 0x33E8E0, 0x4F4BD0, 0x420D70, 0x420A74, 0x420CC0, 0x420CC4, 0x420C30, 0x420D68, 0x420A60, 0x420D78,
-    0x420D80, 0x420DA0, 191, 0x1FED0, 0x1F7D0, 0x54730, 0x4F4BE6, 0x266A0, 0x6890, 0x47B60, 0x48470, 0x48120, 0, 0, 0x48B40, 0x5AEF0, 0, 0, 0, 0, 0, 0,
+    0x420D80, 0x420DA0, 191, 0x1FED0, 0x1F7D0, 0x1FF80, 0x54730, 0x4F4BE6, 0x266A0, 0x6890, 0x47B60, 0x48470, 0x48120, 0, 0, 0x48B40, 0x5AEF0, 0, 0, 0, 0, 0, 0,
     false,
+    {0x148, 0x150, 0x158}, 0,                                   // magnums, uzis, shotgun
     {84, 4},                                                    // pistols, shotgun, magnums, uzis
     {{89, 20}, {90, 10}, {91, 10}}, {{93, 10}, {94, 10}},
     {{84, 4}, {89, 3}, {93, 2}, {110, 4}, {126, 1}, {129, 4}, {141, 2}},   // puzzle items 110, lead bar 126, keys 129
-    "Medipacks, and everything still lying in this level, keys too. Not the Scion.", AIR_DESC};   // (that ends the level or starts a scene)
+    "Medipacks, and everything still lying in this level, keys too. Not the Scion.", AIR_DESC,   // (that ends the level or starts a scene)
+    "Using medipacks does not use them up."};
 
 inline constexpr Game TR2 = {
     TRML_GAME_TR2, 0x53640, 0x37CBB0, 0x37CA00, 0x532D2C, 0x434EB0, 0x434EA0, 0x434D60, 0x434D64, 0x434D30, 0x45EEE0, 0x434B58, 0x532700,
-    0x45EEE8, 0x45EF00, 265, 0x3AF80, 0x3A650, 0x85F70, 0x532D42, 0x45BF0, 0x9E10, 0x7D040, 0x7D920, 0, 0xE040, 0x5CF70, 0x7DEA0, 0x8C3F0, 0x28,
+    0x45EEE8, 0x45EF00, 265, 0x3AF80, 0x3A650, 0x3B030, 0x85F70, 0x532D42, 0x45BF0, 0x9E10, 0x7D040, 0x7D920, 0, 0xE040, 0x5CF70, 0x7DEA0, 0x8C3F0, 0x28,
     0x3C, 0, 0, 0, 0, true,
+    {0x148, 0x150, 0x158, 0x160, 0x168, 0x178}, 0x160,         // automatics, uzis, shotgun, harpoon, grenades, M16
     {135, 7},                                                   // pistols, shotgun, automatics, uzis, harpoon, M16, grenades
     {{143, 20}, {144, 10}, {145, 10}, {146, 10}, {147, 10}, {148, 10}}, {{149, 10}, {150, 10}, {151, 5}},   // (151: flares)
     {{135, 7}, {143, 6}, {149, 3}, {174, 4}, {193, 4}, {205, 2}},   // puzzle items 174, keys 193
-    "Medipacks, flares, and everything still lying in this level, keys too. Not the secrets.", AIR_DESC};
+    "Medipacks, flares, and everything still lying in this level, keys too. Not the secrets.", AIR_DESC, SUPPLIES_DESC};
 
 inline constexpr Game TR3 = {
     TRML_GAME_TR3, 0x76830, 0x3D6AD0, 0x3D6920, 0x594E28, 0x496C58, 0x496C54, 0x496C20, 0x496C24, 0x495E30, 0x496D00, 0x495C58, 0x4C0D28,
-    0x4C0D30, 0x4C0D40, 376, 0x4FD40, 0x4F2C0, 0xCFD70, 0x594E3E, 0x57270, 0x16F40, 0xBF8E0, 0, 0, 0x234C0, 0x27680, 0xC4E50, 0xF40A0, 0x28,
+    0x4C0D30, 0x4C0D40, 376, 0x4FD40, 0x4F2C0, 0x4FDF0, 0xCFD70, 0x594E3E, 0x57270, 0x16F40, 0xBF8E0, 0, 0, 0x234C0, 0x27680, 0xC4E50, 0xF40A0, 0x28,
     0x3C, 0x30, 0x32, 0x36, 0x80, true,
+    {0x148, 0x150, 0x158, 0x160, 0x168, 0x170, 0x178}, 0x160,  // Desert Eagle, uzis, shotgun, harpoon, rockets, grenades, MP5
     {160, 8},                                                   // pistols, shotgun, Desert Eagle, uzis, harpoon, MP5, rockets, grenades
     {{169, 20}, {170, 10}, {171, 10}, {172, 10}, {173, 10}, {174, 10}, {175, 10}}, {{176, 10}, {177, 10}, {178, 5}},   // (178: flares)
     {{160, 8}, {169, 7}, {176, 3}, {205, 4}, {224, 4}, {236, 2}},   // puzzle items 205, keys 224, quest items 236; not the save
                                                                     // crystals 180, nor the artefacts 240 (those end the level)
     "Medipacks, flares, and everything still lying in this level, keys too. Not the artefacts.",
-    "She never runs out of breath under water, and icy water does not chill her."};
+    "She never runs out of breath under water, and icy water does not chill her.", SUPPLIES_DESC};
 
 constexpr const Game& game(uint32_t bit) { return bit == TRML_GAME_TR3 ? TR3 : bit == TRML_GAME_TR2 ? TR2 : TR1; }
 

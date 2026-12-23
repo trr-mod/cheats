@@ -2,7 +2,7 @@
 
 Cheat per **Tomb Raider I-III Remastered**, da accendere e spegnere dal menu di gioco. È una mod per TR Mod Loader.
 
-Versione 1.5.
+Versione 1.6.
 
 ## Giochi
 
@@ -42,6 +42,8 @@ tutti spenti.
 | Doppio salto | un secondo salto in aria |
 | Salto infinito | salti in aria a volontà, verso la direzione premuta; sostituisce il doppio salto |
 | Un colpo uccide | ogni colpo a segno di Lara uccide, con qualunque arma: proiettili, arpioni, granate, razzi |
+| Munizioni infinite | sparare non consuma munizioni, con nessuna arma: ogni arma tiene quelle che ha. Un'arma scarica resta scarica: le munizioni le dà "Tutte le armi" |
+| Oggetti illimitati | medikit e razzi segnalatori non calano quando li usi; se non ne hai, restano a zero. Chiavi e oggetti da usare nel livello si consumano come sempre |
 | Tutte le armi | le armi che il livello ha, con munizioni |
 | Tutti gli oggetti | 20 medikit e tutto ciò che è ancora nel livello, chiavi comprese; in Tomb Raider II e III anche razzi segnalatori. Restano dove sono lo Scion, i segreti del II e i manufatti del III |
 
@@ -59,7 +61,7 @@ Mode protegge lei, non il veicolo.
 A ogni voce si può dare un tasto, in fondo alla pagina: un suono acuto dice acceso, uno grave spento. I tasti vengono salvati,
 in `mods\cheats.ini`; senza menu sono l'unico modo di usare i cheat.
 
-"A prova di fuoco", "Passo sicuro" e "Un colpo uccide" agganciano funzioni del gioco. Se un'altra mod le ha già
+"A prova di fuoco", "Passo sicuro", "Un colpo uccide" e "Oggetti illimitati" agganciano funzioni del gioco. Se un'altra mod le ha già
 cambiate restano disattivati, e `loader.log` lo dice.
 
 ## Lingue
