@@ -2,7 +2,7 @@
 
 Cheat per **Tomb Raider I-III Remastered**, da accendere e spegnere dal menu di gioco. È una mod per TR Mod Loader.
 
-Versione 1.7.
+Versione 1.8.
 
 ## Giochi
 
@@ -36,7 +36,7 @@ tutti spenti.
 | God Mode | la salute resta quella che ha e non scende più, i medikit la alzano come sempre; trappole, massi e cadute non uccidono; in Tomb Raider III nemmeno il veleno e la corrente |
 | Ossigeno infinito | sott'acqua il fiato non finisce; in Tomb Raider III l'acqua gelida non raffredda Lara |
 | A prova di fuoco | fiamme, lanciafiamme e lava non fanno nulla, nemmeno a camminarci sopra |
-| Volo | Lara nuota nell'aria, ovunque; quando lo spegni, cade |
+| Volo | Lara vola ovunque, anche sott'acqua, con i comandi del nuoto ma più veloce e senza bolle, bracciate né barra dell'ossigeno; a mezz'aria, ferma, raccoglie oggetti e tira leve come sott'acqua. Quando lo spegni, cade |
 | Caduta piuma | le cadute lunghe rallentano e non fanno male; i salti normali restano uguali |
 | Passo sicuro | niente scivolate: sta in piedi e cammina sui pendii ripidi |
 | Doppio salto | un secondo salto in aria |
@@ -63,7 +63,7 @@ Mode protegge lei, non il veicolo.
 A ogni voce si può dare un tasto, in fondo alla pagina: un suono acuto dice acceso, uno grave spento. I tasti vengono salvati,
 in `mods\cheats.ini`; senza menu sono l'unico modo di usare i cheat.
 
-"A prova di fuoco", "Passo sicuro", "Un colpo uccide", "Oggetti illimitati" e "Durata razzi infinita" agganciano funzioni del gioco. Se un'altra mod le ha già
+"A prova di fuoco", "Volo", "Passo sicuro", "Un colpo uccide", "Oggetti illimitati" e "Durata razzi infinita" agganciano funzioni del gioco. Se un'altra mod le ha già
 cambiate restano disattivati, e `loader.log` lo dice.
 
 ## Lingue

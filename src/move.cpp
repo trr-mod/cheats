@@ -1,7 +1,6 @@
 // Fly Mode, Feather Fall, Sure Footing, Double Jump, Infinite Jump, Infinite Sprint.
 #include <algorithm>
 #include <cmath>
-#include <vector>
 #include "cheats.h"
 
 namespace cheats {
@@ -11,57 +10,96 @@ namespace {
 bool airborne(uint8_t* item) { return (at<uint16_t>(item, tomb::ITEM_FLAGS) & tomb::ITEM_AIRBORNE) != 0; }
 
 // ---- Fly Mode ----
-// She swims wherever the room she is in has the water flag. It is set only while the game moves her, so everything else sees
-// the room as it is. When the cheat goes off the game itself lets her fall.
-// TR2 and 3 also look at how deep the water is, and stop her at the border of a room without any: there all the rooms have the
-// flag meanwhile. Wading and swimming at the surface it would lift her to the top of all that water: she dives first. In a swamp of TR3
-// nobody swims: meanwhile it is none.
+// The game's own swimming, without the water; no room is ever made to look like one with water, for other mods and the camera would
+// see that. LaraControl makes a swimmer in a dry room fall, but not one with the water status of the old fly cheat: her it takes for
+// somebody on her feet, and has the function for those move her. In its place she gets the one for swimmers. In TR2 and 3 that looks
+// at how deep the water is, too, and would stop her where there is none: not with the old status, which she has while it does.
+// All the rest of the time hers is a swimmer's: pickups and levers in the air work, and a save made now is one of a swimmer, whom
+// the game itself lets fall in a dry room. So she does too when the cheat goes off.
+// The sounds of swimming are part of its animations: she has the one of gliding, a single still frame, all the time. The bubbles
+// are too, also as she turns round or takes something: there are none in a dry room. The speed is ours: she gets going and stops sooner than in water. The game draws no air bar meanwhile.
 
-struct Wet { int room, twin; uint8_t* sectors; uint16_t was; };    // a room given the flag, known by its sectors; as it was
-std::vector<Wet> g_wet;
-uint8_t* g_rooms = nullptr;
+constexpr int kFlySpeed = 300, kThrust = 15, kBrake = 30;    // (swimming: 200, +8 and -6 a tick; a quarter of it is units a tick)
+constexpr int kSwimSpeed = 200, kDrag = 6;                   // what gliding takes from it in every tick, before she moves
+bool g_flying = false;
+void (*g_above_water)(uint8_t*) = nullptr;
+void (*g_swim_coll)(uint8_t*, uint8_t*) = nullptr;
+void (*g_air_bar)(int) = nullptr;
+void (*g_bubbles)(uint8_t*) = nullptr;
 
-uint8_t* room(int n) { return g_rooms + static_cast<size_t>(n) * tomb::ROOM_SIZE; }
-
-void flood(int n) {
-    uint16_t& flags = at<uint16_t>(room(n), tomb::ROOM_FLAGS);
-    const auto was = static_cast<uint16_t>(flags & (1 | tomb::now->swamp));
-    if (was == 1) return;                            // real water
-    flags = static_cast<uint16_t>((flags & ~tomb::now->swamp) | 1);
-    g_wet.push_back({n, at<int16_t>(room(n), tomb::ROOM_FLIPPED), at<uint8_t*>(room(n), tomb::ROOM_SECTORS), was});
+// Floating, stroking or gliding: not on her way to something she picks up, a lever or a turn.
+bool swims(uint8_t* item) {
+    const int16_t state = at<int16_t>(item, tomb::ITEM_STATE);
+    return state == tomb::ST_TREAD || state == tomb::ST_SWIM || state == tomb::ST_GLIDE;
 }
 
-void dive(uint8_t* item) {
+// From wherever she is into the air, without the splash. A swimmer's position is the middle of her, else it is at her feet.
+void take_off(uint8_t* item) {
     int16_t& water = at<int16_t>(info(), tomb::INFO_WATER_STATUS);
-    if (water != 2 && water != 4) return;
+    if (water == 1) return;
+    if (water != 2) at<int32_t>(item, tomb::ITEM_POS_Y) -= low(at<int16_t>(item, tomb::ITEM_STATE)) ? 128 : 384;
     water = 1;
-    pose(item, tomb::ANIM_TREAD, tomb::ST_TREAD);
+    pose(item, tomb::ANIM_GLIDE, tomb::ST_GLIDE);
     at<uint16_t>(item, tomb::ITEM_FLAGS) &= static_cast<uint16_t>(~tomb::ITEM_AIRBORNE);
     at<int16_t>(item, tomb::ITEM_SPEED) = at<int16_t>(item, tomb::ITEM_FALL_SPEED) = 0;
+    at<int16_t>(item, tomb::ITEM_ROT_X) = at<int16_t>(item, tomb::ITEM_ROT_X + 4) = 0;   // (pitch, roll)
 }
 
-void fly_pre(uint8_t* item) {
-    g_rooms = global<uint8_t*>(tomb::now->rooms);
-    const int count = global<int16_t>(tomb::now->room_count), here = at<int16_t>(item, tomb::ITEM_ROOM);
-    if (!g_rooms || here < 0 || here >= count || riding()) return;
+bool fly_pre(uint8_t* item) {
+    const int here = at<int16_t>(item, tomb::ITEM_ROOM);
+    if (here < 0 || here >= global<int16_t>(tomb::now->room_count) || riding()) return false;
+    if (tomb::now->info_flags && (at<uint16_t>(info(), tomb::now->info_flags) & tomb::INFO_EXTRA_ANIM)) return false;
+    take_off(item);
     int16_t& air = at<int16_t>(info(), tomb::INFO_AIR);
     air = std::max<int16_t>(air, 0x708);
-    if (tomb::now->info_warmth) at<int16_t>(info(), tomb::now->info_warmth) = tomb::MAX_WARMTH;
-    if (!tomb::now->wades) return flood(here);
-    dive(item);
-    for (int n = 0; n < count; ++n) flood(n);
+    // Only a swimmer who floats takes things and pulls levers; from there the game goes on with animations of its own.
+    const uint32_t keys = global<uint32_t>(tomb::now->input_flags);
+    if (swims(item) && at<int16_t>(item, tomb::ITEM_FALL_SPEED) <= 0 && (keys & tomb::IN_ACTION) && !(keys & (tomb::IN_JUMP | tomb::IN_FORWARD)))
+        pose(item, tomb::ANIM_TREAD, tomb::ST_TREAD);
+    at<int16_t>(info(), tomb::INFO_WATER_STATUS) = 3;
+    return true;
 }
 
-// A trigger she stepped on may have swapped a room with its flip-map twin meanwhile: the flag went with it.
-void fly_post() {
-    for (const Wet& w : g_wet)
-        for (const int n : {w.room, w.twin})
-            if (n >= 0 && at<uint8_t*>(room(n), tomb::ROOM_SECTORS) == w.sectors) {
-                uint16_t& flags = at<uint16_t>(room(n), tomb::ROOM_FLAGS);
-                flags = static_cast<uint16_t>((flags & ~1u) | w.was);
-                break;
-            }
-    g_wet.clear();
+void above_water(uint8_t* item) {
+    if (!g_flying) return g_above_water(item);
+    at<int16_t>(info(), tomb::INFO_WATER_STATUS) = 1;
+    at<int16_t>(info(), tomb::INFO_CURRENT) = 0;             // (she is not swept along)
+    reinterpret_cast<void (*)(uint8_t*)>(base + tomb::now->under_water)(item);
+    if (!swims(item) || at<int16_t>(item, tomb::ITEM_HITPOINTS) < 1) return;
+    int16_t& hands = at<int16_t>(info(), tomb::INFO_GUN_STATUS);
+    if (hands == 1) hands = 0;                               // (as when she floats: they were busy with what she did before)
+    // (With Modern Controls the game has made this key of the direction by now. What she bumps into has slowed her down.)
+    const bool thrust = (global<uint32_t>(tomb::now->input_flags) & tomb::IN_JUMP) != 0;
+    int16_t& speed = at<int16_t>(item, tomb::ITEM_FALL_SPEED);
+    const int next = thrust ? std::min(speed + kThrust, kFlySpeed) : std::max(speed - kBrake, 0);
+    speed = static_cast<int16_t>(next ? next + kDrag : 0);
+    pose(item, tomb::ANIM_GLIDE, tomb::ST_GLIDE);
+}
+
+void swim_coll(uint8_t* item, uint8_t* coll) {
+    int16_t& water = at<int16_t>(info(), tomb::INFO_WATER_STATUS);
+    if (!g_flying || water != 1) return g_swim_coll(item, coll);
+    water = 3;
+    g_swim_coll(item, coll);
+    if (water == 3) water = 1;
+}
+
+void air_bar(int percent) {
+    if (!g_flying) g_air_bar(percent);
+}
+
+void bubbles(uint8_t* item) {
+    const uint8_t* rooms = global<uint8_t*>(tomb::now->rooms);
+    const int here = at<int16_t>(item, tomb::ITEM_ROOM);
+    if (g_flying && item == lara() && rooms && here >= 0 && !(rooms[static_cast<size_t>(here) * tomb::ROOM_SIZE + tomb::ROOM_FLAGS] & 1)) return;
+    g_bubbles(item);
+}
+
+void fly(uint8_t* item, bool wanted) {
+    const bool flew = g_flying;
+    g_flying = wanted && fly_pre(item);
+    int16_t& speed = at<int16_t>(item, tomb::ITEM_FALL_SPEED);
+    if (flew && !g_flying && !on_foot()) speed = std::min<int16_t>(speed, kSwimSpeed);   // (it is what she falls forward with)
 }
 
 // ---- Feather Fall ----
@@ -168,15 +206,28 @@ void move_pre(uint8_t* item) {
     jump(item);
     feather(item);
     if (on[FOOTING] && alive && !riding()) stop_slide(item);
-    if (on[FLY] && alive) fly_pre(item);
+    fly(item, on[FLY] && alive);
     sprint();
 }
 
 void move_post(uint8_t* item) {
-    fly_post();
+    int16_t& water = at<int16_t>(info(), tomb::INFO_WATER_STATUS);
+    if (g_flying && water == 3) water = 1;            // (the game did not get as far as to move her)
+    if (g_flying && tomb::now->info_warmth) at<int16_t>(info(), tomb::now->info_warmth) = tomb::MAX_WARMTH;
     feather(item);                                   // (also in the tick she lands in)
     g_moving_her = false;
     sprint();
+}
+
+bool hook_flight(trml::Mod& mod) {
+    if (!mod.hook(tomb::now->air_bar, {0x48, 0x89, 0x5C, 0x24, 0x10}, &air_bar, &g_air_bar)) trml::log("fly: the air bar will show");
+    if (!mod.hook(tomb::now->bubbles, {0x48, 0x89, 0x5C, 0x24, uint8_t(tomb::now->bit == TRML_GAME_TR3 ? 0x08 : 0x20)}, &bubbles, &g_bubbles))
+        trml::log("fly: some bubbles will show");
+    const uint8_t kept = tomb::now->bit == TRML_GAME_TR1 ? 0x08 : tomb::now->bit == TRML_GAME_TR2 ? 0x10 : 0x18;   // (where it keeps a register)
+    bool ok = mod.hook(tomb::now->above_water, {0x48, 0x89, 0x5C, 0x24, kept}, &above_water, &g_above_water);
+    if (tomb::now->bit == TRML_GAME_TR2) ok = ok && mod.hook(tomb::now->swim_coll, {0x40, 0x55, 0x41, 0x54, 0x41, 0x56}, &swim_coll, &g_swim_coll);
+    if (tomb::now->bit == TRML_GAME_TR3) ok = ok && mod.hook(tomb::now->swim_coll, {0x48, 0x89, 0x6C, 0x24, 0x18}, &swim_coll, &g_swim_coll);
+    return ok;
 }
 
 bool hook_slopes(trml::Mod& mod) {

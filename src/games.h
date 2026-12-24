@@ -13,11 +13,12 @@ namespace tomb {
 // The exe's table of callbacks and shared fields.
 constexpr uint32_t IFACE_FLAGS   = 0x854;         // uint8, bit 1 = Modern Controls...
 constexpr uint32_t IFACE_SCHEME  = 0x344;         // int32: ...unless this is 3
-constexpr uint32_t IN_FORWARD = 0x1, IN_BACK = 0x2, IN_LEFT = 0x4 | 0x400, IN_RIGHT = 0x8 | 0x800, IN_JUMP = 0x10;
+constexpr uint32_t IN_FORWARD = 0x1, IN_BACK = 0x2, IN_LEFT = 0x4 | 0x400, IN_RIGHT = 0x8 | 0x800, IN_JUMP = 0x10, IN_ACTION = 0x40;
 // LARA_INFO
 constexpr uint32_t INFO_GUN_STATUS   = 0x02;      // int16: 0 hands free, 1 busy (climbing, dying), 2 drawing, 3 putting away, 4 ready
-constexpr uint32_t INFO_WATER_STATUS = 0x0C;      // int16: 0 dry, 1 under water, 2 at the surface, 3 the old fly cheat's, 4 (TR2, 3) wading
+constexpr uint32_t INFO_WATER_STATUS = 0x0C;      // int16: 0 dry, 1 under water, 2 at the surface, 3 the old fly cheat's (LaraControl makes it 0), 4 (TR2, 3) wading
 constexpr uint32_t INFO_AIR          = 0x16;      // int16: at most 0x708 or 0xA8C, as the game is set
+constexpr uint32_t INFO_CURRENT      = 0x1C;      // int16: not 0 = the water sweeps her along
 constexpr uint32_t INFO_FLARE_AGE    = 0x26;      // int16 (TR2, 3): ticks the flare in her hand has burned; it goes out at 900 or 1800
 constexpr int16_t  LARA_MAX_HITPOINTS = 1000, MAX_WARMTH = 0x258, MAX_SPRINT = 120;
 // COLL
@@ -70,9 +71,9 @@ constexpr uint32_t OBJECT_LOADED     = 0x56;      // uint16, bit 0: this level h
 constexpr uint32_t ANIM_STRIDE       = 0x28;
 constexpr uint32_t ANIM_FIRST_FRAME  = 0x14;      // int16
 constexpr int16_t  ANIM_STOP = 11, ANIM_FALL_FORWARD = 34, ANIM_TREAD = 108,   // Lara's: standing; falling, as out of water;
-                  ANIM_CROUCH = 222;                                           // floating under water; crouching (TR3)
+                  ANIM_GLIDE = 87, ANIM_CROUCH = 222;                          // floating, gliding under water; crouching (TR3)
 enum LaraState : int16_t {
-    ST_STOP = 2, ST_FORWARD_JUMP = 3, ST_DEATH = 8, ST_FAST_FALL = 9, ST_REACH = 11, ST_TREAD = 13, ST_SLIDE = 24, ST_BACK_JUMP = 25,
+    ST_STOP = 2, ST_FORWARD_JUMP = 3, ST_DEATH = 8, ST_FAST_FALL = 9, ST_REACH = 11, ST_TREAD = 13, ST_SWIM = 17, ST_GLIDE = 18, ST_SLIDE = 24, ST_BACK_JUMP = 25,
     ST_RIGHT_JUMP = 26, ST_LEFT_JUMP = 27, ST_UP_JUMP = 28, ST_FALL_BACK = 29, ST_SLIDE_BACK = 32,
     ST_CROUCH = 71, ST_CROUCH_ROLL = 72, ST_CRAWL_STOP = 80, ST_CRAWL = 81, ST_CRAWL_LEFT = 84, ST_CRAWL_RIGHT = 85, ST_CRAWL_BACK = 86   // TR3
 };
@@ -108,7 +109,13 @@ struct Game {
     uint32_t inv_remove_item;      // int (int object): one fewer; 0 = she had none. Hooked
     uint32_t display_pickup;       // void (int16 object, ITEM*): the picture in the corner
     uint32_t pickup_stat;          // uint8: picked up in this level
-    // What happens to her. All of these are hooked.
+    // What happens to her. All of these are hooked, but for one.
+    uint32_t above_water;          // void (ITEM*): LaraControl has it move her on her feet or in the air
+    uint32_t under_water;          // void (ITEM*): ...and this with water status 1. Called
+    uint32_t swim_coll;            // TR2, 3: void (ITEM*, COLL*): part of this; with water status 3 it does not look at how deep the
+                                   // water is, which stops her where there is none
+    uint32_t air_bar;              // void (int percent): draws it
+    uint32_t bubbles;              // void (ITEM*): out of her mouth: a command in some of her animations
     uint32_t test_slide;           // int (ITEM*, COLL*): on a slope of 3 or more starts the slide, returns 1
     uint32_t coll_info;            // void (COLL*, int x, y, z, int16 room, int height): what is around her
     uint32_t flame_control;        // void (int16 fx): a flame; hurts her near it, sets her alight very near, and on her hurts
@@ -129,8 +136,6 @@ struct Game {
     uint32_t info_electric;        // int16: not 0 = electrocuted, for good
     uint32_t info_warmth;          // int16: what is left of it in icy water; then that takes health
     uint32_t info_sprint;          // int16: what is left of her sprint; at MAX_SPRINT its bar is not drawn
-    uint16_t swamp;                // TR3: the room flag of a swamp, in which she wades and sinks
-    bool wades;                    // it looks at how deep the water is, also in the next room
     uint32_t rounds[7];            // LARA_INFO, int32 each: what the guns have left, but for the pistols, which are never empty
     uint32_t harpoons;             // which of these are the harpoons: after every shot that leaves a multiple of 4 she reloads
     // What there is to give.
@@ -145,8 +150,7 @@ constexpr uint16_t INFO_EXTRA_ANIM = 4;           // info_flags: an animation of
 
 inline constexpr Game TR1 = {
     TRML_GAME_TR1, 0x299D0, 0x33EA90, 0x33E8E0, 0x4F4BD0, 0x420D70, 0x420A74, 0x420CC0, 0x420CC4, 0x420C30, 0x420D68, 0x420A60, 0x420D78,
-    0x420D80, 0x420DA0, 191, 0x1FED0, 0x1F7D0, 0x1FF80, 0x54730, 0x4F4BE6, 0x266A0, 0x6890, 0x47B60, 0x48470, 0x48120, 0, 0, 0x48B40, 0, 0x5AEF0, 0, 0, 0, 0, 0, 0, 0,
-    false,
+    0x420D80, 0x420DA0, 191, 0x1FED0, 0x1F7D0, 0x1FF80, 0x54730, 0x4F4BE6, 0x21250, 0x2C840, 0, 0x71300, 0x14570, 0x266A0, 0x6890, 0x47B60, 0x48470, 0x48120, 0, 0, 0x48B40, 0, 0x5AEF0, 0, 0, 0, 0, 0, 0,
     {0x148, 0x150, 0x158}, 0,                                   // magnums, uzis, shotgun
     {84, 4},                                                    // pistols, shotgun, magnums, uzis
     {{89, 20}, {90, 10}, {91, 10}}, {{93, 10}, {94, 10}},
@@ -156,8 +160,8 @@ inline constexpr Game TR1 = {
 
 inline constexpr Game TR2 = {
     TRML_GAME_TR2, 0x53640, 0x37CBB0, 0x37CA00, 0x532D2C, 0x434EB0, 0x434EA0, 0x434D60, 0x434D64, 0x434D30, 0x45EEE0, 0x434B58, 0x532700,
-    0x45EEE8, 0x45EF00, 265, 0x3AF80, 0x3A650, 0x3B030, 0x85F70, 0x532D42, 0x45BF0, 0x9E10, 0x7D040, 0x7D920, 0, 0xE040, 0x5CF70, 0x7DEA0, 0x4E240, 0x8C3F0, 0x28,
-    0x3C, 0, 0, 0, 0, 0, true,
+    0x45EEE8, 0x45EF00, 265, 0x3AF80, 0x3A650, 0x3B030, 0x85F70, 0x532D42, 0x3E470, 0x59F60, 0x5AA20, 0xA2560, 0x1DD20, 0x45BF0, 0x9E10, 0x7D040, 0x7D920, 0, 0xE040, 0x5CF70, 0x7DEA0, 0x4E240, 0x8C3F0, 0x28,
+    0x3C, 0, 0, 0, 0,
     {0x148, 0x150, 0x158, 0x160, 0x168, 0x178}, 0x160,         // automatics, uzis, shotgun, harpoon, grenades, M16
     {135, 7},                                                   // pistols, shotgun, automatics, uzis, harpoon, M16, grenades
     {{143, 20}, {144, 10}, {145, 10}, {146, 10}, {147, 10}, {148, 10}}, {{149, 10}, {150, 10}, {151, 5}},   // (151: flares)
@@ -166,8 +170,8 @@ inline constexpr Game TR2 = {
 
 inline constexpr Game TR3 = {
     TRML_GAME_TR3, 0x76830, 0x3D6AD0, 0x3D6920, 0x594E28, 0x496C58, 0x496C54, 0x496C20, 0x496C24, 0x495E30, 0x496D00, 0x495C58, 0x4C0D28,
-    0x4C0D30, 0x4C0D40, 376, 0x4FD40, 0x4F2C0, 0x4FDF0, 0xCFD70, 0x594E3E, 0x57270, 0x16F40, 0xBF8E0, 0, 0, 0x234C0, 0x27680, 0xC4E50, 0x6D660, 0xF40A0, 0x28,
-    0x3C, 0x30, 0x32, 0x36, 0x34, 0x80, true,
+    0x4C0D30, 0x4C0D40, 376, 0x4FD40, 0x4F2C0, 0x4FDF0, 0xCFD70, 0x594E3E, 0x58DC0, 0x83B10, 0x83730, 0xEF750, 0x37170, 0x57270, 0x16F40, 0xBF8E0, 0, 0, 0x234C0, 0x27680, 0xC4E50, 0x6D660, 0xF40A0, 0x28,
+    0x3C, 0x30, 0x32, 0x36, 0x34,
     {0x148, 0x150, 0x158, 0x160, 0x168, 0x170, 0x178}, 0x160,  // Desert Eagle, uzis, shotgun, harpoon, rockets, grenades, MP5
     {160, 8},                                                   // pistols, shotgun, Desert Eagle, uzis, harpoon, MP5, rockets, grenades
     {{169, 20}, {170, 10}, {171, 10}, {172, 10}, {173, 10}, {174, 10}, {175, 10}}, {{176, 10}, {177, 10}, {178, 5}},   // (178: flares)

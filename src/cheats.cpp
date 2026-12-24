@@ -3,7 +3,7 @@
 
 #include <windows.h>
 
-TRML_MOD("cheats", "Cheats", "1.7", "TR Mod Loader", TRML_GAME_TR1 | TRML_GAME_TR2 | TRML_GAME_TR3)
+TRML_MOD("cheats", "Cheats", "1.8", "TR Mod Loader", TRML_GAME_TR1 | TRML_GAME_TR2 | TRML_GAME_TR3)
 
 using trml::tr;
 
@@ -106,7 +106,7 @@ bool mod_init(trml::Mod& mod) {
         {"fireproof", "fireproof_key", "Fireproof",
          "She does not catch fire; flames and lava do not hurt her, lava floors do not kill her.", &flip<FIREPROOF>},
         {"fly", "fly_key", "Fly Mode",
-         "She swims through the air, anywhere. She falls when it goes off.", &flip<FLY>},
+         "She flies anywhere, steered as when she swims. She falls when it goes off.", &flip<FLY>},
         {"feather", "feather_key", "Feather Fall",
          "Long falls slow down to a gentle float and do not hurt. Jumps stay as they are.", &flip<FEATHER>},
         {"footing", "footing_key", "Sure Footing",
@@ -158,6 +158,7 @@ bool mod_init(trml::Mod& mod) {
 
     if (!hook_harm(mod)) trml::log("god: hits will show for a moment: the game's code is not as expected (another mod?)");
     g_broken[FIREPROOF] = !hook_fire(mod);
+    g_broken[FLY] = !hook_flight(mod);
     g_broken[FOOTING] = !hook_slopes(mod);
     g_broken[ONE_HIT] = !hook_weapons(mod);
     g_broken[SUPPLIES] = !hook_supplies(mod);

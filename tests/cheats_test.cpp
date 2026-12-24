@@ -5,9 +5,11 @@
 #include <windows.h>
 
 #include <algorithm>
+#include <array>
 #include <cstring>
 #include <map>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "../src/cheats.h"
@@ -68,6 +70,7 @@ static const TrmlHost kHost = {
     host_hook,
     [](TrmlMod*, const char* en) { return en; }};
 
+template <class F> static F* hook(uint32_t rva) { return reinterpret_cast<F*>(const_cast<void*>(g_hooks.at(rva))); }
 static void press(const char* id) {
     const TrmlRow& r = g_rows.at(id).row;
     r.on_press(r.user, id);
@@ -258,7 +261,7 @@ static void protection() {
 static void only_in_tr3() {
     const tomb::Game& g = *tomb::now;
     if (g.bit != TRML_GAME_TR3) {
-        CHECK(!g.info_poison && !g.info_electric && !g.info_warmth && !g.swamp && !g.info_sprint && !g_rows.count("sprint") && !g_rows.count("sprint_key"));
+        CHECK(!g.info_poison && !g.info_electric && !g.info_warmth && !g.info_sprint && !g_rows.count("sprint") && !g_rows.count("sprint_key"));
         return;
     }
     for (const bool on : {false, true}) {            // poisoned, chilled
@@ -283,18 +286,17 @@ static void only_in_tr3() {
         CHECK(her(tomb::ITEM_HITPOINTS) == 1000 && her_info(g.info_electric) == 0);
         CHECK(state == tomb::ST_STOP ? posed(tomb::ANIM_STOP, tomb::ST_STOP) : posed(tomb::ANIM_CROUCH, tomb::ST_CROUCH));
     }
-    only({"fly"});                                   // a swamp is none while she flies
+    only({"fly"});                                   // a swamp does not hold her; the cold does nothing, and its bar does not show
     for (const uint16_t swamp : {0x80, 0x81, 0xC0}) {
         stand();
-        room_flags(0) = room_flags(3) = swamp;
-        her_info(g.info_warmth) = 7;
+        room_flags(0) = swamp;
         tick([&] {
-            CHECK(room_flags(0) == ((swamp & ~0x80) | 1) && room_flags(3) == room_flags(0));
-            CHECK(her_info(tomb::now->info_warmth) == 0x258);
+            CHECK(room_flags(0) == swamp && her_info(tomb::INFO_WATER_STATUS) == 3);
+            her_info(tomb::now->info_warmth) = 7;
         });
-        CHECK(room_flags(0) == swamp && room_flags(3) == swamp);
+        CHECK(room_flags(0) == swamp && her_info(g.info_warmth) == 0x258);
     }
-    room_flags(0) = room_flags(3) = 0;
+    room_flags(0) = 0;
     her_info(g.info_poison) = her_info(g.info_warmth) = 0;
 
     int16_t& left = her_info(g.info_sprint);         // sprinting: 1 a tick
@@ -312,48 +314,128 @@ static void only_in_tr3() {
     tick();
 }
 
+// What the game does with a swimmer (here: the drag).
+static int g_bars = 0, g_walks = 0, g_bubbles_made = 0;
+static int g_status_seen = 0;                        // the water status while it looks for what is around her
+static void fake_under_water(uint8_t* item) {
+    CHECK(her_info(tomb::INFO_WATER_STATUS) == 1);
+    at<int16_t>(item, tomb::ITEM_FALL_SPEED) = std::max<int16_t>(0, at<int16_t>(item, tomb::ITEM_FALL_SPEED) - 6);
+}
+static void swim_tick() {                            // (no room looks wet, whoever looks; LaraControl then takes her for a walker)
+    tick([] {
+        CHECK(room_flags(her(tomb::ITEM_ROOM)) == 0 && her_info(tomb::INFO_WATER_STATUS) == 3);
+        her_info(tomb::INFO_WATER_STATUS) = 0;
+        hook<void(uint8_t*)>(tomb::now->above_water)(g_her);
+        CHECK(her_info(tomb::INFO_WATER_STATUS) == 1);
+    });
+}
+
 static void flying() {
     stand();
     only({});
-    tick([] { CHECK(room_flags(0) == 0); });
+    tick([] { CHECK(room_flags(0) == 0 && her_info(tomb::INFO_WATER_STATUS) == 0); });
     room_flags(0) = 0x40;
     only({"fly"});
     her_info(tomb::INFO_AIR) = 5;
-    const uint16_t others = tomb::now->wades ? 1 : 0;    // (there every room is, meanwhile)
-    tick([&] { CHECK(room_flags(0) == 0x41 && room_flags(1) == others && her_info(tomb::INFO_AIR) == 0x708); });
-    CHECK(room_flags(0) == 0x40);
-    tick([] { her(tomb::ITEM_ROOM) = 1; });           // through a door meanwhile
-    CHECK(room_flags(0) == 0x40 && room_flags(1) == 0);
-    room_flags(1) = 1;                               // real water stays water
-    tick([] { CHECK(room_flags(1) == 1); });
-    CHECK(room_flags(1) == 1);
-    room_flags(1) = 0;
-    // A flip map in the middle of the tick: rooms 0 and 2 change places, and 2 is under water.
-    her(tomb::ITEM_ROOM) = 0;
-    at<int16_t>(room_at(0), tomb::ROOM_FLIPPED) = 2;
-    room_flags(2) = 0x21;
-    tick([] {
-        std::swap_ranges(room_at(0), room_at(0) + tomb::ROOM_SIZE, room_at(2));
-        at<int16_t>(room_at(0), tomb::ROOM_FLIPPED) = 2;
-        at<int16_t>(room_at(2), tomb::ROOM_FLIPPED) = -1;
+    her_info(tomb::INFO_GUN_STATUS) = 1;
+    her(tomb::ITEM_SPEED) = 20;
+    // Off the ground, no splash; the rooms stay as they are; a swimmer again after the tick, however far the game got in it.
+    tick([&] {
+        CHECK(room_flags(0) == 0x40 && room_flags(1) == 0 && her_info(tomb::INFO_AIR) == 0x708 && her_info(tomb::INFO_WATER_STATUS) == 3);
+        CHECK(posed(tomb::ANIM_GLIDE, tomb::ST_GLIDE) && at<int32_t>(g_her, tomb::ITEM_POS_Y) == -384 && her(tomb::ITEM_SPEED) == 0);
+        her(tomb::ITEM_ROOM) = 1;                    // through a door meanwhile
     });
-    CHECK(room_flags(0) == 0x21 && room_flags(2) == 0x40);
-    std::swap_ranges(room_at(0), room_at(0) + tomb::ROOM_SIZE, room_at(2));
-    at<int16_t>(room_at(0), tomb::ROOM_FLIPPED) = at<int16_t>(room_at(2), tomb::ROOM_FLIPPED) = -1;
-    room_flags(0) = room_flags(2) = 0;
+    CHECK(room_flags(0) == 0x40 && room_flags(1) == 0 && her_info(tomb::INFO_WATER_STATUS) == 1);
+    her(tomb::ITEM_ROOM) = 0;
+    room_flags(0) = 0;
+    for (const int16_t water : {2, 4, 0}) {          // from the surface, wading, in the middle of a jump
+        in_the_air(tomb::ST_FORWARD_JUMP, 90);
+        her_info(tomb::INFO_WATER_STATUS) = water;
+        tick([&] { CHECK(her_info(tomb::INFO_WATER_STATUS) == 3 && posed(tomb::ANIM_GLIDE, tomb::ST_GLIDE)); });
+        CHECK(her(tomb::ITEM_FALL_SPEED) == 0 && !(her_flags() & tomb::ITEM_AIRBORNE) && at<int32_t>(g_her, tomb::ITEM_POS_Y) == (water == 2 ? 0 : -384));
+    }
+    if (tomb::now->bit == TRML_GAME_TR3) {           // out of a low passage: not into its ceiling
+        stand();
+        her(tomb::ITEM_STATE) = tomb::ST_CRAWL;
+        tick();
+        CHECK(at<int32_t>(g_her, tomb::ITEM_POS_Y) == -128);
+    }
+    if (!g_real) {                                   // what comes of it while the game moves her
+        static const auto bar = hook<void(int)>(tomb::now->air_bar);
+        stand();
+        her_info(tomb::INFO_GUN_STATUS) = 1;
+        her_info(tomb::INFO_CURRENT) = 3;
+        swim_tick();
+        CHECK(her_info(tomb::INFO_GUN_STATUS) == 0 && her_info(tomb::INFO_CURRENT) == 0);
+        const int bars = g_bars;
+        bar(100);
+        CHECK(g_bars == bars);
+        mem<uint32_t>(tomb::now->input_flags) = tomb::IN_JUMP;
+        std::vector<int> speeds;
+        for (int i = 0; i < 40; ++i) {
+            swim_tick();
+            speeds.push_back(her(tomb::ITEM_FALL_SPEED) - 6);
+            CHECK(posed(tomb::ANIM_GLIDE, tomb::ST_GLIDE));
+        }
+        CHECK(speeds[0] == 15 && speeds[1] == 30 && speeds[19] == 300 && speeds[39] == 300);
+        mem<uint32_t>(tomb::now->input_flags) = 0;
+        for (int i = 0; i < 10; ++i) swim_tick();
+        CHECK(her(tomb::ITEM_FALL_SPEED) == 0);
+        mem<uint32_t>(tomb::now->input_flags) = tomb::IN_ACTION;   // at rest she can take something; the pose is only for that
+        tick([] {
+            CHECK(posed(tomb::ANIM_TREAD, tomb::ST_TREAD));
+            hook<void(uint8_t*)>(tomb::now->above_water)(g_her);
+        });
+        CHECK(posed(tomb::ANIM_GLIDE, tomb::ST_GLIDE));
+        for (const uint32_t way : {tomb::IN_JUMP, tomb::IN_FORWARD}) {   // on her way already: no stroke to begin with
+            mem<uint32_t>(tomb::now->input_flags) = tomb::IN_ACTION | way;
+            her(tomb::ITEM_FALL_SPEED) = 0;
+            tick([] { CHECK(posed(tomb::ANIM_GLIDE, tomb::ST_GLIDE)); });
+        }
+        const auto bubble = hook<void(uint8_t*)>(tomb::now->bubbles);
+        bubble(g_her);
+        CHECK(g_bubbles_made == 0);
+        bubble(item_at(9));                          // a diver's
+        room_flags(0) = 1;                           // and hers in real water
+        bubble(g_her);
+        CHECK(g_bubbles_made == 2);
+        room_flags(0) = 0;
+        her(tomb::ITEM_STATE) = 39;                  // and is left alone while she does
+        her(tomb::ITEM_ANIM) = 130;
+        swim_tick();
+        CHECK(her(tomb::ITEM_STATE) == 39 && her(tomb::ITEM_ANIM) == 130);
+        if (tomb::now->swim_coll) {
+            const auto coll = hook<void(uint8_t*, uint8_t*)>(tomb::now->swim_coll);
+            coll(g_her, nullptr);
+            CHECK(g_status_seen == 3 && her_info(tomb::INFO_WATER_STATUS) == 1);
+            only({});
+            tick();
+            coll(g_her, nullptr);
+            CHECK(g_status_seen == 1);
+        }
+        only({"fly"});                               // off: she falls no faster than a swimmer does, and swims in water as ever
+        tick();
+        her(tomb::ITEM_FALL_SPEED) = 306;
+        only({});
+        tick([] { CHECK(room_flags(0) == 0 && her(tomb::ITEM_FALL_SPEED) == 200); });
+        her_info(tomb::INFO_CURRENT) = 3;
+        her(tomb::ITEM_STATE) = tomb::ST_SWIM;
+        const int walks = g_walks;
+        tick([] { hook<void(uint8_t*)>(tomb::now->above_water)(g_her); });
+        CHECK(g_walks == walks + 1 && her(tomb::ITEM_STATE) == tomb::ST_SWIM && her(tomb::ITEM_FALL_SPEED) == 200 && her_info(tomb::INFO_CURRENT) == 3);
+        her_info(tomb::INFO_CURRENT) = 0;
+        bar(100);
+        CHECK(g_bars == bars + 1);
+        only({"fly"});
+    }
+    stand();
     her(tomb::ITEM_HITPOINTS) = 0;
     tick([] { CHECK(room_flags(0) == 0); });         // dead: the game goes its own way
     her(tomb::ITEM_HITPOINTS) = 1000;
     her(tomb::ITEM_ROOM) = 77;
     tick();                                          // (no such room)
-    if (!tomb::now->wades) return;
-    for (const int16_t water : {2, 4, 1}) {          // at the surface, wading: she dives; swimming already: as she is
-        stand();
-        her_info(tomb::INFO_WATER_STATUS) = water;
-        her(tomb::ITEM_SPEED) = 20;
-        tick([&] { CHECK(her_info(tomb::INFO_WATER_STATUS) == 1 && posed(tomb::ANIM_TREAD, tomb::ST_TREAD) == (water != 1)); });
-        CHECK(her(tomb::ITEM_SPEED) == (water == 1 ? 20 : 0));
-    }
+    CHECK(her_info(tomb::INFO_WATER_STATUS) == 0);
+    stand();
 }
 
 static void vehicles() {                             // she rides item 5: nothing moves her but the vehicle
@@ -590,12 +672,17 @@ static void fake_game() {
     if (tomb::now->flare_control)
         g_originals[tomb::now->flare_control] = reinterpret_cast<void*>(+[](int16_t n) { ++at<uint32_t>(item_at(n), tomb::ITEM_FLARE_AGE); });
     g_originals[tomb::now->inv_remove_item] = reinterpret_cast<void*>(+[](int o) { return g_added[o] > 0 ? g_added[o]--, 1 : 0; });
+    stub(tomb::now->under_water, reinterpret_cast<void*>(fake_under_water));
+    g_originals[tomb::now->above_water] = reinterpret_cast<void*>(+[](uint8_t*) { ++g_walks; });
+    g_originals[tomb::now->bubbles] = reinterpret_cast<void*>(+[](uint8_t*) { ++g_bubbles_made; });
+    g_originals[tomb::now->air_bar] = reinterpret_cast<void*>(+[](int) { ++g_bars; });
+    if (tomb::now->swim_coll)
+        g_originals[tomb::now->swim_coll] = reinterpret_cast<void*>(+[](uint8_t*, uint8_t*) { g_status_seen = her_info(tomb::INFO_WATER_STATUS); });
     g_originals[tomb::now->test_slide] = reinterpret_cast<void*>(+[](uint8_t*, uint8_t*) { return 1; });
     g_originals[tomb::now->coll_info] =
         reinterpret_cast<void*>(+[](uint8_t* c, int, int, int, int16_t, int) { g_coll_flags = at<uint16_t>(c, tomb::COLL_FLAGS); });
     game_memory();
 }
-template <class F> static F* hook(uint32_t rva) { return reinterpret_cast<F*>(const_cast<void*>(g_hooks.at(rva))); }
 
 // What she has left, and what the game is told, right after a hit: before anything else could mend it, or draw it.
 static void hits(int (*hurt)(int, int, uint32_t, int, void*)) {
@@ -1127,17 +1214,36 @@ static void real_code() {
             for (int i = 0; i < 3; ++i) tick([] { control(0); });
             CHECK(her_info(tomb::INFO_WATER_STATUS) == (on ? 1 : 0) && room_flags(0) == 0);   // she swims, the room stays dry
         }
-        if (!tomb::now->swamp) return;
+        if (tomb::now->bit != TRML_GAME_TR3) return;
+        constexpr uint16_t kSwamp = 0x80;
         for (const bool on : {false, true}) {        // the same in a swamp, where the game lets nobody swim
             only({});
             if (on) only({"fly"});
             stand();
-            room_flags(0) = tomb::now->swamp | 1;
+            room_flags(0) = kSwamp | 1;
             for (int i = 0; i < 3; ++i) tick([] { control(0); });
             printf("    in a swamp, flying %d: water status %d\n", on, her_info(tomb::INFO_WATER_STATUS));
-            CHECK((her_info(tomb::INFO_WATER_STATUS) == 1) == on && room_flags(0) == (tomb::now->swamp | 1));
+            CHECK((her_info(tomb::INFO_WATER_STATUS) == 1) == on && room_flags(0) == (kSwamp | 1));
         }
         room_flags(0) = 0;
+    });
+    guarded("no water for anybody else", [] {         // what the camera of TR2 and 3 takes for the surface is as without the cheat
+        static const auto control = reinterpret_cast<void (*)(uintptr_t)>(g_base + tomb::now->lara_control);
+        int32_t depth[2] = {};
+        for (const bool on : {false, true}) {
+            only({});
+            if (on) only({"fly"});
+            stand();
+            at<int32_t>(g_her, tomb::ITEM_POS_Y) = -3000;
+            her_flags() |= tomb::ITEM_AIRBORNE;
+            tick([] { CHECK(room_flags(0) == 0); control(0); CHECK(room_flags(0) == 0); });
+            if (tomb::now->bit != TRML_GAME_TR1) depth[on] = at<int32_t>(g_base + tomb::now->lara_info, 0x44);
+        }
+        printf("    distance to the surface: %d, flying %d\n", depth[0], depth[1]);
+        CHECK(depth[0] == depth[1]);
+        only({});
+        stand();
+        tick();
     });
     guarded("flying into the next room", [] {        // room 1 begins where room 0 ends, at x = 3072
         static const auto control = reinterpret_cast<void (*)(uintptr_t)>(g_base + tomb::now->lara_control);
@@ -1166,6 +1272,124 @@ static void real_code() {
         CHECK(her_info(tomb::INFO_WATER_STATUS) == 0);
         game_memory();
         at<int32_t>(room_at(1), 0x28) = 0;
+    });
+    // With her swimming animations as they are in every level: their sounds and bubbles are commands at some of their frames
+    // (here all of them sounds, to be counted), and what she does next depends on theirs.
+    guarded("flying, on the game's own animations", [] {
+        static const auto control = reinterpret_cast<void (*)(uintptr_t)>(g_base + tomb::now->lara_control);
+        const bool tr1 = tomb::now->bit == TRML_GAME_TR1, tr2 = tomb::now->bit == TRML_GAME_TR2;
+        static int16_t commands[] = {5, 1086 + 16, 35, 5, 1086 + 33, 35, 5, 1109, 35, 5, 1108 + 7, 3, 5, 1108 + 18, 3, 5, 1108 + 29, 3};
+        static int16_t changes[][3] = {{18, 1, 0}, {13, 1, 1}, {17, 1, 2}, {17, 1, 3}, {39, 1, 4}};      // to a state: ranges, the first
+        static int16_t ranges[][4] = {{1086, 1122, 87, 1087}, {1087, 1088, 107, 1107}, {1087, 1088, 86, 1086}, {1108, 1172, 109, 1109}, {1108, 1172, 130, 1130}};
+        mem<void*>(tr1 ? 0x420398 : tr2 ? 0x434468 : 0x4954C8) = commands;
+        mem<void*>(tr1 ? 0x420388 : tr2 ? 0x434458 : 0x4954B8) = changes;
+        mem<void*>(tr1 ? 0x4203A8 : tr2 ? 0x4344A8 : 0x4955A8) = ranges;
+        const auto anim = [](int n, int16_t state, int frames, int16_t next, std::array<int16_t, 4> what) {
+            uint8_t* a = g_anims.data() + n * tomb::ANIM_STRIDE;
+            at<int16_t>(a, 0x0A) = state;
+            at<int16_t>(a, 0x16) = static_cast<int16_t>(1000 + n + frames - 1);
+            at<int16_t>(a, 0x18) = next;
+            at<int16_t>(a, 0x1A) = static_cast<int16_t>(1000 + next);
+            memcpy(a + 0x1C, what.data(), 8);        // (changes: how many, the first; commands: how many, the first)
+        };
+        anim(86, 17, 37, 86, {1, 0, 2, 0});
+        anim(87, 18, 1, 87, {2, 1, 0, 0});
+        anim(107, 13, 11, 108, {0, 0, 0, 0});
+        anim(108, 13, 65, 108, {2, 3, 3, 9});
+        anim(109, 17, 7, 86, {0, 0, 1, 6});
+        anim(130, 39, 60, 108, {0, 0, 0, 0});
+        static int sounds = 0;
+        stub(P.sound1, reinterpret_cast<void*>(+[](int, void*, uint32_t) { ++sounds; }));
+        const auto hold = [](uint32_t keys, int ticks) {
+            int fastest = 0;
+            for (int i = 0; i < ticks; ++i) {
+                mem<uint32_t>(tomb::now->input_flags) = keys;
+                const int32_t x = at<int32_t>(g_her, tomb::ITEM_POS_X), z = at<int32_t>(g_her, tomb::ITEM_POS_Z);
+                tick([] { control(0); });
+                fastest = std::max(fastest, abs(at<int32_t>(g_her, tomb::ITEM_POS_X) - x) + abs(at<int32_t>(g_her, tomb::ITEM_POS_Z) - z));
+            }
+            return fastest;
+        };
+        for (const bool on : {false, true}) {        // in water without it; in the air with it
+            only({});
+            if (on) only({"fly"});
+            stand();
+            at<int32_t>(g_her, tomb::ITEM_POS_Y) = -2048;
+            if (!on) {
+                room_flags(0) = 1;
+                her_info(tomb::INFO_WATER_STATUS) = 1;
+                pose(g_her, tomb::ANIM_TREAD, tomb::ST_TREAD);
+            }
+            sounds = 0;
+            hold(0, 70);
+            const int32_t rest = at<int32_t>(g_her, tomb::ITEM_POS_Y);
+            const int floating = sounds;
+            if (on) hold(tomb::IN_JUMP | tomb::IN_ACTION, 5);
+            hold(tomb::IN_JUMP, 70);
+            printf("    flying %d: %d sounds and bubbles afloat, %d more on the way; anim %d\n", on, floating, sounds - floating, her(tomb::ITEM_ANIM));
+            CHECK(on ? sounds == 0 && her(tomb::ITEM_ANIM) == tomb::ANIM_GLIDE && rest == -2048 - 384 : floating > 0 && sounds > floating);
+            room_flags(0) = 0;
+        }
+        for (int way = 0; way < 24; ++way) {         // full speed at the walls, the floor and the ceiling of a closed room
+            stand();
+            at<int32_t>(g_her, tomb::ITEM_POS_X) = at<int32_t>(g_her, tomb::ITEM_POS_Z) = 2048;
+            at<int32_t>(g_her, tomb::ITEM_POS_Y) = -1500;
+            tick([] { control(0); });
+            her(tomb::ITEM_ROT_Y) = static_cast<int16_t>(way * 0x1555);
+            her(tomb::ITEM_ROT_X) = static_cast<int16_t>((way % 3 - 1) * 0x2800);
+            hold(tomb::IN_JUMP, 150);
+            const int32_t x = at<int32_t>(g_her, tomb::ITEM_POS_X), y = at<int32_t>(g_her, tomb::ITEM_POS_Y), z = at<int32_t>(g_her, tomb::ITEM_POS_Z);
+            if (x < 1024 || x > 3072 || z < 1024 || z > 3072 || y < -4096 || y > 0) printf("    way %d: out at %d %d %d\n", way, x, y, z);
+            CHECK(x >= 1024 && x <= 3072 && z >= 1024 && z <= 3072 && y >= -4096 && y <= 0);
+            CHECK(her_info(tomb::INFO_WATER_STATUS) == 1 && her(tomb::ITEM_ANIM) == tomb::ANIM_GLIDE && room_flags(0) == 0);
+        }
+        // A small medipack right before her, in the air.
+        uint8_t* const thing = item_at(5);
+        void*& collides = at<void*>(g_base + tomb::now->objects + O.medi * tomb::OBJECT_STRIDE, 0x40);
+        void* const was = collides;
+        static int16_t size[128] = {-50, 50, -50, 50, -50, 50};   // (its model: the game marks the place it lies at)
+        for (int i = 0; i < kAnims; ++i) at<int16_t*>(g_anims.data(), i * tomb::ANIM_STRIDE) = size, at<int16_t>(g_anims.data(), i * tomb::ANIM_STRIDE + 8) = 1;
+        std::vector<void*> sizes;
+        for (int o = 0; o < tomb::now->object_count; ++o)
+            sizes.push_back(std::exchange(at<void*>(g_base + tomb::now->objects + o * tomb::OBJECT_STRIDE, tr1 ? 8 : 0x18), size));
+        collides = g_base + (tr1 ? 0x38D30 : tr2 ? 0x65B00 : 0x99A90);
+        stand();
+        at<int32_t>(g_her, tomb::ITEM_POS_X) = at<int32_t>(g_her, tomb::ITEM_POS_Z) = 2048;
+        at<int32_t>(g_her, tomb::ITEM_POS_Y) = -1500;
+        hold(0, 3);
+        memset(thing, 0, tomb::ITEM_STRIDE);
+        at<int16_t>(thing, tomb::ITEM_OBJECT) = static_cast<int16_t>(O.medi);
+        at<int16_t>(thing, tomb::ITEM_NEXT_ITEM) = -1;
+        at<uint16_t>(thing, tomb::ITEM_FLAGS) = 0x20;
+        memcpy(thing + tomb::ITEM_POS_X, g_her + tomb::ITEM_POS_X, 12);
+        at<int32_t>(thing, tomb::ITEM_POS_Z) += 250;
+        at<int32_t>(thing, tomb::ITEM_POS_Y) += 200;
+        at<int16_t>(room_at(0), tomb::ROOM_ITEM_LIST) = 5;
+        hold(0, 10);
+        CHECK(her(tomb::ITEM_STATE) == tomb::ST_GLIDE);
+        int reached = 0;
+        for (int i = 0; i < 60 && !reached; ++i) {
+            hold(tomb::IN_ACTION, 1);
+            if (her(tomb::ITEM_STATE) == 39) reached = i + 1;
+        }
+        hold(0, 70);
+        const bool taken = at<int16_t>(room_at(0), tomb::ROOM_ITEM_LIST) == -1 || (at<uint16_t>(thing, tomb::ITEM_FLAGS) & 6) == 6;
+        printf("    a medipack in the air: she reaches for it after %d ticks, taken %d, then anim %d\n", reached, taken, her(tomb::ITEM_ANIM));
+        CHECK(reached && taken && her(tomb::ITEM_ANIM) == tomb::ANIM_GLIDE);
+        collides = was;
+        for (int o = 0; o < tomb::now->object_count; ++o) at<void*>(g_base + tomb::now->objects + o * tomb::OBJECT_STRIDE, tr1 ? 8 : 0x18) = sizes[static_cast<size_t>(o)];
+        at<int16_t>(room_at(0), tomb::ROOM_ITEM_LIST) = -1;
+        memset(thing, 0, tomb::ITEM_STRIDE);
+        only({});                                    // off: she falls
+        const int32_t height = at<int32_t>(g_her, tomb::ITEM_POS_Y);
+        hold(0, 8);
+        printf("    off: water status %d, from %d down to %d\n", her_info(tomb::INFO_WATER_STATUS), height, at<int32_t>(g_her, tomb::ITEM_POS_Y));
+        CHECK(her_info(tomb::INFO_WATER_STATUS) == 0 && (her_flags() & tomb::ITEM_AIRBORNE) && at<int32_t>(g_her, tomb::ITEM_POS_Y) > height + 50);
+        stub(P.sound1, reinterpret_cast<void*>(+[](int, void*, uint32_t) {}));
+        std::fill(g_anims.begin(), g_anims.end(), uint8_t(0));
+        game_memory();
+        stand();
+        tick();
     });
     guarded("FlameControl", [] {                     // a flame where she stands
         static const auto flame = reinterpret_cast<void (*)(int16_t)>(g_base + tomb::now->flame_control);

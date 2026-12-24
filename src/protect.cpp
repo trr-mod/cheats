@@ -3,6 +3,11 @@
 
 namespace cheats {
 
+bool low(int16_t state) {
+    return tomb::now->bit == TRML_GAME_TR3 && (state == tomb::ST_CROUCH || state == tomb::ST_CROUCH_ROLL || state == tomb::ST_CRAWL_STOP ||
+           state == tomb::ST_CRAWL || (state >= tomb::ST_CRAWL_LEFT && state <= tomb::ST_CRAWL_BACK));
+}
+
 namespace {
 
 // ---- God Mode ----
@@ -17,11 +22,6 @@ constexpr int32_t CLOCK_JUMP = 30;         // ticks. A save closer than that has
 bool g_alive = false, g_low = false;       // and crouching or on all fours: there may be no room to stand
 int16_t g_kept = 0, g_air = 0, g_anim = 0; // what she had; 0 hit points = nothing to give back
 int32_t g_clock = 0;
-
-bool low(int16_t state) {
-    return tomb::now->bit == TRML_GAME_TR3 && (state == tomb::ST_CROUCH || state == tomb::ST_CROUCH_ROLL || state == tomb::ST_CRAWL_STOP ||
-           state == tomb::ST_CRAWL || (state >= tomb::ST_CRAWL_LEFT && state <= tomb::ST_CRAWL_BACK));
-}
 
 // Has she begun to die, or did she only run out of hit points?
 bool dying(uint8_t* item) {
