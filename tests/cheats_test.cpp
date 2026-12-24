@@ -258,7 +258,7 @@ static void protection() {
 static void only_in_tr3() {
     const tomb::Game& g = *tomb::now;
     if (g.bit != TRML_GAME_TR3) {
-        CHECK(!g.info_poison && !g.info_electric && !g.info_warmth && !g.swamp);
+        CHECK(!g.info_poison && !g.info_electric && !g.info_warmth && !g.swamp && !g.info_sprint && !g_rows.count("sprint") && !g_rows.count("sprint_key"));
         return;
     }
     for (const bool on : {false, true}) {            // poisoned, chilled
@@ -296,6 +296,20 @@ static void only_in_tr3() {
     }
     room_flags(0) = room_flags(3) = 0;
     her_info(g.info_poison) = her_info(g.info_warmth) = 0;
+
+    int16_t& left = her_info(g.info_sprint);         // sprinting: 1 a tick
+    for (const bool on : {false, true}) {
+        stand();
+        only({});
+        if (on) only({"sprint"});
+        left = 3;
+        for (int i = 0; i < 200; ++i) {
+            tick([&] { CHECK(!on || left == 120); if (left) --left; });
+            CHECK(left == (on ? 120 : std::max(2 - i, 0)));
+        }
+    }
+    only({});
+    tick();
 }
 
 static void flying() {
@@ -573,6 +587,8 @@ static void fake_game() {
         g_hit_points = at<int16_t>(item, tomb::ITEM_HITPOINTS);
         g_hit_damage = damage;
     });
+    if (tomb::now->flare_control)
+        g_originals[tomb::now->flare_control] = reinterpret_cast<void*>(+[](int16_t n) { ++at<uint32_t>(item_at(n), tomb::ITEM_FLARE_AGE); });
     g_originals[tomb::now->inv_remove_item] = reinterpret_cast<void*>(+[](int o) { return g_added[o] > 0 ? g_added[o]--, 1 : 0; });
     g_originals[tomb::now->test_slide] = reinterpret_cast<void*>(+[](uint8_t*, uint8_t*) { return 1; });
     g_originals[tomb::now->coll_info] =
@@ -804,6 +820,41 @@ static void fake_giving() {
     CHECK(g_added.empty() && g_rows.at("given").text == "Not while she is dead");
 }
 
+static uint32_t& flare_age(int n) { return at<uint32_t>(item_at(n), tomb::ITEM_FLARE_AGE); }
+
+static void fake_flares() {
+    if (tomb::now->bit == TRML_GAME_TR1) return CHECK(!tomb::now->flare_control && !g_rows.count("flare") && !g_rows.count("flare_key"));
+    stand();
+    int16_t& hand = her_info(tomb::INFO_FLARE_AGE);
+    const auto burn = [&](int ticks, int lying) {    // the last one thrown has the highest number, and comes first
+        for (int i = 0; i < ticks; ++i) {
+            tick([&] { ++hand; });
+            for (int n = lying; n > 0; --n) hook<void(int16_t)>(tomb::now->flare_control)(static_cast<int16_t>(n));
+        }
+    };
+    const auto lit = [&](uint16_t age) { for (int n = 1; n <= 12; ++n) flare_age(n) = age | (n % 2 ? 0x8000 : 0); hand = static_cast<int16_t>(age); };
+    only({});
+    lit(500);
+    burn(100, 12);
+    CHECK(hand == 600 && flare_age(1) == (600 | 0x8000) && flare_age(12) == 600);
+    only({"flare"});
+    lit(0);                                          // it flares up as always
+    burn(30, 12);
+    CHECK(hand == 30 && flare_age(2) == 30 && flare_age(12) == 30);
+    lit(500);
+    burn(300, 8);
+    CHECK(hand == 61);
+    for (int n = 1; n <= 8; ++n) CHECK(flare_age(n) == (61u | (n % 2 ? 0x8000 : 0)));
+    lit(500);
+    burn(300, 12);                                   // too many: the first ones thrown burn down
+    for (int n = 1; n <= 12; ++n) CHECK((flare_age(n) & 0x7FFF) == (n > 4 ? 61u : 800u));
+    only({});
+    burn(10, 12);
+    CHECK(hand == 71 && flare_age(12) == 71);
+    for (int n = 1; n <= 12; ++n) flare_age(n) = 0;
+    hand = 0;
+}
+
 static void fake_supplies() {
     static const auto take = [](int o) { return hook<int(int)>(tomb::now->inv_remove_item)(o); };
     const auto& s = tomb::now->supplies;
@@ -998,6 +1049,72 @@ static void real_code() {
             }
             left = 0;
         }
+        only({});
+        tick();
+    });
+    if (tomb::now->flare_control) guarded("flares", [] {   // in her hand and on the ground, for longer than they last
+        const bool tr2 = tomb::now->bit == TRML_GAME_TR2;
+        static const auto hand = reinterpret_cast<void (*)(int)>(g_base + (tr2 ? 0x4D380 : 0x6C9D0));
+        static const auto ground = reinterpret_cast<void (*)(int16_t)>(g_base + tomb::now->flare_control);
+        const uint32_t joint = tr2 ? 0x86680 : 0xD04B0;                              // where her hand is: she has no skeleton here
+        DWORD old;
+        VirtualProtect(g_base + joint, 1, PAGE_EXECUTE_READWRITE, &old);
+        g_base[joint] = 0xC3;
+        mem<int16_t>(P.free_effect) = -1;
+        for (const bool on : {false, true}) {
+            stand();
+            only({});
+            if (on) only({"flare"});
+            uint8_t* const lying = item_at(9);
+            memset(lying, 0, tomb::ITEM_STRIDE);
+            at<int16_t>(lying, tomb::ITEM_NEXT_ITEM) = -1;
+            at<int32_t>(lying, tomb::ITEM_POS_X) = at<int32_t>(lying, tomb::ITEM_POS_Z) = 1536;
+            at<int16_t>(room_at(0), tomb::ROOM_ITEM_LIST) = 9;
+            at<int16_t>(lying, 0x20) = -1;           // the only one in the list of active items
+            mem<int16_t>(tr2 ? 0x42D3A6 : 0x48FEC0) = 9;
+            int16_t& held = her_info(tomb::INFO_FLARE_AGE);
+            held = 1;
+            int thrown = 0;                          // (thrown away when it is burnt out: her hands are then busy with it)
+            for (int i = 0; i < 2500 && !thrown; ++i) {
+                tick([&] { hand(held); });
+                if (her_info(tomb::INFO_GUN_STATUS) == 3) thrown = i;
+            }
+            int out = 0;
+            for (int i = 0; i < 2500 && !out; ++i) {
+                tick();
+                ground(9);
+                if (at<int16_t>(room_at(0), tomb::ROOM_ITEM_LIST) != 9) out = i;     // the game took it away
+            }
+            printf("    a flare, everlasting %d: in her hand burnt out after %d ticks, on the ground after %d\n", on, thrown, out);
+            CHECK(on ? !thrown && !out : thrown >= 899 && out >= 899);
+            her_info(tomb::INFO_GUN_STATUS) = held = 0;
+            at<int16_t>(room_at(0), tomb::ROOM_ITEM_LIST) = -1;
+            mem<int16_t>(tr2 ? 0x42D3A6 : 0x48FEC0) = -1;
+            memset(lying, 0, tomb::ITEM_STRIDE);
+        }
+        only({});
+        tick();
+    });
+    if (tomb::now->info_sprint) guarded("sprinting", [] {  // what the game does in every tick of it
+        static const auto dash = reinterpret_cast<void (*)(uint8_t*, uint8_t*)>(g_base + 0x5B060);
+        static uint8_t coll_of_hers[0x200];
+        for (const bool on : {false, true}) {
+            stand();
+            only({});
+            if (on) only({"sprint"});
+            int16_t& left = her_info(tomb::now->info_sprint);
+            left = 120;
+            int stopped = 0;
+            for (int i = 0; i < 500 && !stopped; ++i) {
+                her(tomb::ITEM_STATE) = her(tomb::ITEM_STATE + 2) = 73;
+                mem<uint32_t>(tomb::now->input_flags) = 0x40000000 | tomb::IN_FORWARD;
+                tick([] { dash(g_her, coll_of_hers); });
+                if (her(tomb::ITEM_STATE + 2) != 73) stopped = i;
+            }
+            printf("    sprinting, infinite %d: stopped after %d ticks, %d left\n", on, stopped, left);
+            CHECK(on ? !stopped && left == 120 : stopped == 120 && left == 0);
+        }
+        stand();
         only({});
         tick();
     });
@@ -1196,7 +1313,8 @@ int main(int argc, char** argv) {
         toggles += r.row.kind == TRML_TOGGLE;
         CHECK(r.enabled);
     }
-    CHECK(toggles == CHEATS && g_rows.size() == CHEATS * 2 + 5);
+    const int here = CHEATS - (tomb::now->bit == TRML_GAME_TR1 ? 2 : tomb::now->bit == TRML_GAME_TR2 ? 1 : 0);   // (no sprint, no flares)
+    CHECK(toggles == here && g_rows.size() == static_cast<size_t>(here * 2 + 5));
     protection();
     only_in_tr3();
     flying();
@@ -1214,6 +1332,7 @@ int main(int argc, char** argv) {
         fake_weapons();
         fake_giving();
         fake_supplies();
+        fake_flares();
         refused_hooks();
     }
     const int code = finish();

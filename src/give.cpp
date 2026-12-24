@@ -1,4 +1,4 @@
-// Infinite Items; Give Weapons, Give Items: between two ticks, as the game's own pickups. What there is to give is in games.h.
+// Infinite Items, Everlasting Flares; Give Weapons, Give Items: between two ticks, as the game's own pickups. What there is to give is in games.h.
 #include "cheats.h"
 
 #include <iterator>
@@ -63,7 +63,39 @@ bool used_up(int object) {
 
 int remove_item(int object) { return on[SUPPLIES] && used_up(object) && carried(object) > 0 ? 1 : g_remove(object); }
 
+
+// ---- Everlasting Flares ----
+// A flare flares up for a second and grows dim before it goes out: it is kept at an age between the two, and has most of its
+// time left when the cheat goes off. Those on the ground take up places among the items of the level, which harpoons and
+// grenades in flight need too: only the last ones thrown are kept, and the others burn down.
+
+constexpr int BURNING = 60, KEPT = 8;
+int g_lying = 0;                                     // on the ground, seen in this tick
+void (*g_flare)(int16_t) = nullptr;
+
+void flare(int16_t n) {
+    uint8_t* items = global<uint8_t*>(tomb::now->items);
+    if (on[FLARE] && items && n >= 0 && g_lying++ < KEPT) {
+        uint32_t& age = at<uint32_t>(items + static_cast<size_t>(n) * tomb::ITEM_STRIDE, tomb::ITEM_FLARE_AGE);
+        if ((age & 0x7FFF) > BURNING) age = (age & ~0x7FFFu) | BURNING;
+    }
+    g_flare(n);
+}
+
 }  // namespace
+
+void flare_pre() {
+    g_lying = 0;
+    if (!on[FLARE] || !tomb::now->flare_control) return;
+    int16_t& age = at<int16_t>(info(), tomb::INFO_FLARE_AGE);
+    if (age > BURNING) age = BURNING;
+}
+
+bool hook_flares(trml::Mod& mod) {
+    const uint32_t rva = tomb::now->flare_control;
+    if (tomb::now->bit == TRML_GAME_TR2) return mod.hook(rva, {0x40, 0x53, 0x55, 0x56, 0x57}, &flare, &g_flare);
+    return mod.hook(rva, {0x48, 0x89, 0x5C, 0x24, 0x20}, &flare, &g_flare);
+}
 
 bool hook_supplies(trml::Mod& mod) {
     return mod.hook(tomb::now->inv_remove_item, {0x48, 0x89, 0x74, 0x24, 0x08}, &remove_item, &g_remove);

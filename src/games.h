@@ -18,7 +18,8 @@ constexpr uint32_t IN_FORWARD = 0x1, IN_BACK = 0x2, IN_LEFT = 0x4 | 0x400, IN_RI
 constexpr uint32_t INFO_GUN_STATUS   = 0x02;      // int16: 0 hands free, 1 busy (climbing, dying), 2 drawing, 3 putting away, 4 ready
 constexpr uint32_t INFO_WATER_STATUS = 0x0C;      // int16: 0 dry, 1 under water, 2 at the surface, 3 the old fly cheat's, 4 (TR2, 3) wading
 constexpr uint32_t INFO_AIR          = 0x16;      // int16: at most 0x708 or 0xA8C, as the game is set
-constexpr int16_t  LARA_MAX_HITPOINTS = 1000, MAX_WARMTH = 0x258;
+constexpr uint32_t INFO_FLARE_AGE    = 0x26;      // int16 (TR2, 3): ticks the flare in her hand has burned; it goes out at 900 or 1800
+constexpr int16_t  LARA_MAX_HITPOINTS = 1000, MAX_WARMTH = 0x258, MAX_SPRINT = 120;
 // COLL
 constexpr uint32_t COLL_TILT_X = 0x88, COLL_TILT_Z = 0x89;                         // int8
 constexpr uint32_t COLL_FLAGS  = 0x8C;                                             // uint16
@@ -58,6 +59,7 @@ constexpr uint32_t ITEM_POS_Z     = 0x60;
 constexpr uint32_t ITEM_ROT_X     = 0x64;         // int16: 65536 = 360 degrees
 constexpr uint32_t ITEM_ROT_Y     = 0x66;         // int16: 0 = +z, 0x4000 = +x
 constexpr uint32_t ITEM_FLAGS     = 0x1E4;        // uint16
+constexpr uint32_t ITEM_FLARE_AGE = 0x50;         // uint32, only a flare's: the same, in the lowest 15 bits
 constexpr uint32_t ITEM_TONY_PHASE = 0x40;        // int16, only his: 2 = he fights, and can be hurt
 constexpr uint16_t ITEM_STATUS_MASK = 0x06;       // 0 not active yet, 2 active, 4 done, 6 invisible
 constexpr uint16_t ITEM_AIRBORNE  = 0x08;
@@ -116,6 +118,7 @@ struct Game {
     uint32_t test_triggers;        // TR2, 3: void (uint16* floor data, int heavy): the same is part of this; heavy: not hers
     uint32_t fire_control;         // TR2, 3: void (int16 fx): what a flamethrower spits; as a flame, but not with water status 3
     uint32_t weapon_hit;           // void (ITEM*, int16 gun, int damage): before a hit of hers takes hit points from it
+    uint32_t flare_control;        // TR2, 3: void (int16 item): a flare on the ground, once a tick, the last one thrown first
     uint32_t hurt_lara;            // int (int damage, int the same in another mode, uint time, bool, ITEM* by): takes it from her
                                    // hit points, under 0 = all of them; returns what it took
     // LARA_INFO, only TR2 and 3:
@@ -125,6 +128,7 @@ struct Game {
     uint32_t info_poison;          // int16: takes health while it is 16 or more
     uint32_t info_electric;        // int16: not 0 = electrocuted, for good
     uint32_t info_warmth;          // int16: what is left of it in icy water; then that takes health
+    uint32_t info_sprint;          // int16: what is left of her sprint; at MAX_SPRINT its bar is not drawn
     uint16_t swamp;                // TR3: the room flag of a swamp, in which she wades and sinks
     bool wades;                    // it looks at how deep the water is, also in the next room
     uint32_t rounds[7];            // LARA_INFO, int32 each: what the guns have left, but for the pistols, which are never empty
@@ -141,7 +145,7 @@ constexpr uint16_t INFO_EXTRA_ANIM = 4;           // info_flags: an animation of
 
 inline constexpr Game TR1 = {
     TRML_GAME_TR1, 0x299D0, 0x33EA90, 0x33E8E0, 0x4F4BD0, 0x420D70, 0x420A74, 0x420CC0, 0x420CC4, 0x420C30, 0x420D68, 0x420A60, 0x420D78,
-    0x420D80, 0x420DA0, 191, 0x1FED0, 0x1F7D0, 0x1FF80, 0x54730, 0x4F4BE6, 0x266A0, 0x6890, 0x47B60, 0x48470, 0x48120, 0, 0, 0x48B40, 0x5AEF0, 0, 0, 0, 0, 0, 0,
+    0x420D80, 0x420DA0, 191, 0x1FED0, 0x1F7D0, 0x1FF80, 0x54730, 0x4F4BE6, 0x266A0, 0x6890, 0x47B60, 0x48470, 0x48120, 0, 0, 0x48B40, 0, 0x5AEF0, 0, 0, 0, 0, 0, 0, 0,
     false,
     {0x148, 0x150, 0x158}, 0,                                   // magnums, uzis, shotgun
     {84, 4},                                                    // pistols, shotgun, magnums, uzis
@@ -152,8 +156,8 @@ inline constexpr Game TR1 = {
 
 inline constexpr Game TR2 = {
     TRML_GAME_TR2, 0x53640, 0x37CBB0, 0x37CA00, 0x532D2C, 0x434EB0, 0x434EA0, 0x434D60, 0x434D64, 0x434D30, 0x45EEE0, 0x434B58, 0x532700,
-    0x45EEE8, 0x45EF00, 265, 0x3AF80, 0x3A650, 0x3B030, 0x85F70, 0x532D42, 0x45BF0, 0x9E10, 0x7D040, 0x7D920, 0, 0xE040, 0x5CF70, 0x7DEA0, 0x8C3F0, 0x28,
-    0x3C, 0, 0, 0, 0, true,
+    0x45EEE8, 0x45EF00, 265, 0x3AF80, 0x3A650, 0x3B030, 0x85F70, 0x532D42, 0x45BF0, 0x9E10, 0x7D040, 0x7D920, 0, 0xE040, 0x5CF70, 0x7DEA0, 0x4E240, 0x8C3F0, 0x28,
+    0x3C, 0, 0, 0, 0, 0, true,
     {0x148, 0x150, 0x158, 0x160, 0x168, 0x178}, 0x160,         // automatics, uzis, shotgun, harpoon, grenades, M16
     {135, 7},                                                   // pistols, shotgun, automatics, uzis, harpoon, M16, grenades
     {{143, 20}, {144, 10}, {145, 10}, {146, 10}, {147, 10}, {148, 10}}, {{149, 10}, {150, 10}, {151, 5}},   // (151: flares)
@@ -162,8 +166,8 @@ inline constexpr Game TR2 = {
 
 inline constexpr Game TR3 = {
     TRML_GAME_TR3, 0x76830, 0x3D6AD0, 0x3D6920, 0x594E28, 0x496C58, 0x496C54, 0x496C20, 0x496C24, 0x495E30, 0x496D00, 0x495C58, 0x4C0D28,
-    0x4C0D30, 0x4C0D40, 376, 0x4FD40, 0x4F2C0, 0x4FDF0, 0xCFD70, 0x594E3E, 0x57270, 0x16F40, 0xBF8E0, 0, 0, 0x234C0, 0x27680, 0xC4E50, 0xF40A0, 0x28,
-    0x3C, 0x30, 0x32, 0x36, 0x80, true,
+    0x4C0D30, 0x4C0D40, 376, 0x4FD40, 0x4F2C0, 0x4FDF0, 0xCFD70, 0x594E3E, 0x57270, 0x16F40, 0xBF8E0, 0, 0, 0x234C0, 0x27680, 0xC4E50, 0x6D660, 0xF40A0, 0x28,
+    0x3C, 0x30, 0x32, 0x36, 0x34, 0x80, true,
     {0x148, 0x150, 0x158, 0x160, 0x168, 0x170, 0x178}, 0x160,  // Desert Eagle, uzis, shotgun, harpoon, rockets, grenades, MP5
     {160, 8},                                                   // pistols, shotgun, Desert Eagle, uzis, harpoon, MP5, rockets, grenades
     {{169, 20}, {170, 10}, {171, 10}, {172, 10}, {173, 10}, {174, 10}, {175, 10}}, {{176, 10}, {177, 10}, {178, 5}},   // (178: flares)

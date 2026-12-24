@@ -1,4 +1,4 @@
-// Fly Mode, Feather Fall, Sure Footing, Double Jump, Infinite Jump.
+// Fly Mode, Feather Fall, Sure Footing, Double Jump, Infinite Jump, Infinite Sprint.
 #include <algorithm>
 #include <cmath>
 #include <vector>
@@ -153,6 +153,13 @@ void jump(uint8_t* item) {
     }
 }
 
+// ---- Infinite Sprint ----
+// Full again before and after every move: so she never has to stop, and the bar of what is left is not drawn.
+
+void sprint() {
+    if (on[SPRINT] && tomb::now->info_sprint) at<int16_t>(info(), tomb::now->info_sprint) = tomb::MAX_SPRINT;
+}
+
 }  // namespace
 
 void move_pre(uint8_t* item) {
@@ -162,12 +169,14 @@ void move_pre(uint8_t* item) {
     feather(item);
     if (on[FOOTING] && alive && !riding()) stop_slide(item);
     if (on[FLY] && alive) fly_pre(item);
+    sprint();
 }
 
 void move_post(uint8_t* item) {
     fly_post();
     feather(item);                                   // (also in the tick she lands in)
     g_moving_her = false;
+    sprint();
 }
 
 bool hook_slopes(trml::Mod& mod) {

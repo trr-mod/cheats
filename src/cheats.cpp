@@ -3,7 +3,7 @@
 
 #include <windows.h>
 
-TRML_MOD("cheats", "Cheats", "1.6", "TR Mod Loader", TRML_GAME_TR1 | TRML_GAME_TR2 | TRML_GAME_TR3)
+TRML_MOD("cheats", "Cheats", "1.7", "TR Mod Loader", TRML_GAME_TR1 | TRML_GAME_TR2 | TRML_GAME_TR3)
 
 using trml::tr;
 
@@ -33,6 +33,9 @@ using namespace cheats;
 
 static trml::Value g_switch[CHEATS], g_given;
 static bool g_broken[CHEATS] = {};          // its hooks are not in place
+static bool not_here(int cheat) {           // this game has nothing of the kind
+    return (cheat == SPRINT && !tomb::now->info_sprint) || (cheat == FLARE && !tomb::now->flare_control);
+}
 static bool g_want_weapons = false, g_want_items = false;
 
 template <int C> static void flip() {
@@ -79,6 +82,7 @@ static void tick(int phase) {
         protect_pre(item);
         move_pre(item);
         ammo_pre();
+        flare_pre();
     } else {
         move_post(item);
         protect_post(item);
@@ -111,17 +115,21 @@ bool mod_init(trml::Mod& mod) {
          "Press jump again in the air, once a jump.", &flip<DOUBLE_JUMP>},
         {"infinite_jump", "infinite_jump_key", "Infinite Jump",
          "Press jump in the air as often as you like; hold a direction to go that way.", &flip<INFINITE_JUMP>},
+        {"sprint", "sprint_key", "Infinite Sprint",
+         "She sprints as long as you like.", &flip<SPRINT>},
         {"one_hit", "one_hit_key", "One-Hit Kills",
          "Every hit from her weapons kills. Bosses only once they can be hurt.", &flip<ONE_HIT>},
         {"ammo", "ammo_key", "Infinite Ammo",
          "Firing uses up no ammo. An empty gun stays empty.", &flip<AMMO>},
         {"supplies", "supplies_key", "Infinite Items",
          tomb::now->supplies_desc, &flip<SUPPLIES>},
+        {"flare", "flare_key", "Everlasting Flares",
+         "A lit flare does not go out, in her hand or on the ground. On the ground the last 8 stay lit.", &flip<FLARE>},
     };
     const char* const key_desc = "Switches it without the menu. A high tone: on, a low one: off.";
     auto rows = [&](int from, int to) {
         for (int i = from; i < to; ++i)
-            g_switch[i] = mod.toggle(about[i].id, about[i].name, false, {.desc = about[i].desc, .session = true});
+            if (!not_here(i)) g_switch[i] = mod.toggle(about[i].id, about[i].name, false, {.desc = about[i].desc, .session = true});
     };
 
     mod.heading("Protection");
@@ -143,7 +151,8 @@ bool mod_init(trml::Mod& mod) {
 
     // Without the menu these are the only way to switch anything: they are saved.
     mod.heading("Keys (optional)");
-    for (const About& a : about) mod.key(a.key, a.name, 0, {.desc = key_desc, .pressed = a.flip});
+    for (int i = 0; i < CHEATS; ++i)
+        if (!not_here(i)) mod.key(about[i].key, about[i].name, 0, {.desc = key_desc, .pressed = about[i].flip});
     mod.key("weapons_key", weapons, 0, {.desc = weapons_desc, .pressed = ask_weapons});
     mod.key("items_key", items, 0, {.desc = items_desc, .pressed = ask_items});
 
@@ -152,6 +161,7 @@ bool mod_init(trml::Mod& mod) {
     g_broken[FOOTING] = !hook_slopes(mod);
     g_broken[ONE_HIT] = !hook_weapons(mod);
     g_broken[SUPPLIES] = !hook_supplies(mod);
+    if (!not_here(FLARE)) g_broken[FLARE] = !hook_flares(mod);
     for (int i = 0; i < CHEATS; ++i)
         if (g_broken[i]) {
             trml::log("%s cannot work: the game's code is not as expected (another mod?)", about[i].id);
