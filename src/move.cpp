@@ -17,7 +17,8 @@ bool airborne(uint8_t* item) { return (at<uint16_t>(item, tomb::ITEM_FLAGS) & to
 // All the rest of the time hers is a swimmer's: pickups and levers in the air work, and a save made now is one of a swimmer, whom
 // the game itself lets fall in a dry room. So she does too when the cheat goes off.
 // The sounds of swimming are part of its animations: she has the one of gliding, a single still frame, all the time. The bubbles
-// are too, also as she turns round or takes something: there are none in a dry room. The speed is ours: she gets going and stops sooner than in water. The game draws no air bar meanwhile.
+// are too, also as she turns round or takes something: there are none in a dry room. The speed is ours: she gets going and stops
+// sooner than in water. The game draws no air bar meanwhile.
 
 constexpr int kFlySpeed = 300, kThrust = 15, kBrake = 30;    // (swimming: 200, +8 and -6 a tick; a quarter of it is units a tick)
 constexpr int kSwimSpeed = 200, kDrag = 6;                   // what gliding takes from it in every tick, before she moves

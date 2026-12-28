@@ -68,7 +68,8 @@ static const TrmlHost kHost = {
     [](TrmlMod*, const char*, int) { return 0; },
     [](TrmlMod*, const char*, char*, int) { return 0; },
     host_hook,
-    [](TrmlMod*, const char* en) { return en; }};
+    [](TrmlMod*, const char* en) { return en; },
+    nullptr, nullptr, nullptr, nullptr};
 
 template <class F> static F* hook(uint32_t rva) { return reinterpret_cast<F*>(const_cast<void*>(g_hooks.at(rva))); }
 static void press(const char* id) {

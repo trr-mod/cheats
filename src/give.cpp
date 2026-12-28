@@ -1,4 +1,5 @@
-// Infinite Items, Everlasting Flares; Give Weapons, Give Items: between two ticks, as the game's own pickups. What there is to give is in games.h.
+// Infinite Items, Everlasting Flares; Give Weapons, Give Items: between two ticks, as the game's own pickups. What there is to give is in
+// games.h.
 #include "cheats.h"
 
 #include <iterator>
@@ -62,7 +63,6 @@ bool used_up(int object) {
 }
 
 int remove_item(int object) { return on[SUPPLIES] && used_up(object) && carried(object) > 0 ? 1 : g_remove(object); }
-
 
 // ---- Everlasting Flares ----
 // A flare flares up for a second and grows dim before it goes out: it is kept at an age between the two, and has most of its

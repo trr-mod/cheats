@@ -22,7 +22,7 @@ constexpr uint32_t INFO_CURRENT      = 0x1C;      // int16: not 0 = the water sw
 constexpr uint32_t INFO_FLARE_AGE    = 0x26;      // int16 (TR2, 3): ticks the flare in her hand has burned; it goes out at 900 or 1800
 constexpr int16_t  LARA_MAX_HITPOINTS = 1000, MAX_WARMTH = 0x258, MAX_SPRINT = 120;
 // COLL
-constexpr uint32_t COLL_TILT_X = 0x88, COLL_TILT_Z = 0x89;                         // int8
+constexpr uint32_t COLL_TILT_X = 0x88;                                             // int8
 constexpr uint32_t COLL_FLAGS  = 0x8C;                                             // uint16
 constexpr uint16_t COLL_SLOPES_ARE_WALLS = 3, COLL_SLOPES_ARE_PITS = 4, COLL_LAVA_IS_PIT = 8;
 // ROOM. Its sectors: (xi, zi) is number zi + xi * ROOM_NZ, 1024 units each.
@@ -35,7 +35,6 @@ constexpr uint32_t ROOM_FLIPPED   = 0x64;         // int16: its flip-map twin (t
 constexpr uint32_t ROOM_FLAGS     = 0x66;         // uint16, bit 0 = water
 // SECTOR. Heights in clicks of 256 units; floor -127 = a wall. A shut door makes its sectors walls until it opens.
 constexpr uint32_t SECTOR_STRIDE   = 0x0C;
-constexpr uint32_t SECTOR_FD_INDEX = 0x00;        // uint16 into the floor data, 0 = none
 constexpr uint32_t SECTOR_PIT      = 0x08;        // uint8: the room below, 255 none
 constexpr uint32_t SECTOR_FLOOR    = 0x09;        // int8
 constexpr uint32_t SECTOR_SKY      = 0x0A;        // uint8: the room above
@@ -44,7 +43,6 @@ constexpr uint32_t SECTOR_CEILING  = 0x0B;        // int8
 constexpr uint16_t FD_KIND = 0x1F, FD_LAVA = 5, FD_LAST = 0x8000;
 // ITEM
 constexpr uint32_t ITEM_STRIDE    = 0xE50;
-constexpr uint32_t ITEM_FLOOR     = 0x00;         // int32: the height of the floor under it
 constexpr uint32_t ITEM_OBJECT    = 0x10;         // int16
 constexpr uint32_t ITEM_STATE     = 0x12;         // int16: its animation state; the state it goes to is the next int16
 constexpr uint32_t ITEM_ANIM      = 0x18;         // int16
@@ -67,7 +65,6 @@ constexpr uint16_t ITEM_AIRBORNE  = 0x08;
 constexpr uint16_t ITEM_HIT       = 0x10;         // hurt in this tick
 // OBJECT_INFO, ANIM
 constexpr uint32_t OBJECT_STRIDE     = 0x900;
-constexpr uint32_t OBJECT_LOADED     = 0x56;      // uint16, bit 0: this level has it
 constexpr uint32_t ANIM_STRIDE       = 0x28;
 constexpr uint32_t ANIM_FIRST_FRAME  = 0x14;      // int16
 constexpr int16_t  ANIM_STOP = 11, ANIM_FALL_FORWARD = 34, ANIM_TREAD = 108,   // Lara's: standing; falling, as out of water;
