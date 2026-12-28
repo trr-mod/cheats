@@ -1,19 +1,19 @@
 # TR Mod Cheats
 
 Cheats for **Tomb Raider I-III Remastered**, each with its switch in the menu inside the game. A mod for
-[TR Mod Loader](../../../tr-mod-loader).
+[TR Mod Loader](https://github.com/trr-mod/loader).
 
 <p align="center"><img src="docs/cheats.gif" width="886" alt="Fly Mode in Antarctica: Lara flies along the ship, with the new and with the classic graphics side by side"></p>
 
 Version 1.0.0. For the Steam build 25209630 of the game, on Windows.
 
-**[Download](../../releases/latest)** · [Install](#install) · [The cheats](#the-cheats) · [Good to know](#good-to-know)
+**[Download](https://github.com/trr-mod/cheats/releases/latest)** · [Install](#install) · [The cheats](#the-cheats) · [Good to know](#good-to-know)
 
 ## Install
 
-You need [TR Mod Loader](../../../tr-mod-loader) **1.0.0 or later** first. Then, with the game closed:
+You need [TR Mod Loader](https://github.com/trr-mod/loader) **1.0.0 or later** first. Then, with the game closed:
 
-1. Download the zip from [Releases](../../releases/latest) and extract it anywhere but in the game's folder.
+1. Download the zip from [Releases](https://github.com/trr-mod/cheats/releases/latest) and extract it anywhere but in the game's folder.
 2. Copy what is in `dist\1` into the game's folder `1` for Tomb Raider I, `dist\2` into `2` for II, `dist\3` into `3` for III. `cheats.dll` ends up
    in `mods`.
 3. Start the game, press F11, open **Loader and mods** and switch on `cheats.dll`.
@@ -84,10 +84,15 @@ All you need is PowerShell 7.
     .\build.ps1          # makes cheats.dll in dist\1\mods, dist\2\mods and dist\3\mods
     .\build.ps1 -Test    # makes it and runs the tests
 
-The compiler is the one of `tr-mod-loader`, if that repository is in the folder beside this one and already has it. Otherwise it is downloaded
-into `.toolchain\` (about 180 MB, 700 on disk). It installs nothing: to get rid of it, delete the folder.
+The first time, the compiler is downloaded into `.toolchain\` (about 180 MB, 700 on disk). It installs nothing: to get rid of it, delete the folder.
 
-With the game installed, the tests also try the cheats on the game's real functions (movement, slopes, lava, flames, shots, inventory), without starting it. The game's folder is only read. What needs the game, or `tr-mod-loader` built beside this repository, is skipped if it is not there.
+The loader's repository is not needed to build. If it is beside this one, in a folder called exactly `tr-mod-loader`, its compiler is used when it
+already has it, and once it is built the tests that need it run too:
+
+    git clone https://github.com/trr-mod/loader tr-mod-loader
+
+With the game installed, the tests also try the cheats on the game's real functions (movement, slopes, lava, flames, shots, inventory),
+without starting it. The game's folder is only read. What needs the game is skipped if it is not there.
 
 `sdk\` is a copy of the loader's. To update it, with the two repositories side by side: `.\tools\update-sdk.ps1`. A mod built with a newer SDK than
 the loader installed does not start, and the menu says so.
