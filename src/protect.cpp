@@ -106,6 +106,7 @@ void air() {
 // Lava floors do nothing. Flames run with the water status of the old fly cheat, for which the game itself puts out what
 // burns on her and sets nothing alight; what they, and drops of lava, still take from her is given back. In TR2 and 3 a lava floor
 // is one of the things TestTriggers looks for in the floor data, always as the first: it is given what comes after it.
+// So it is when she flies: there the game takes a swimmer for somebody who touches the floor, however high above it she is.
 
 void (*g_lava_burn)(uintptr_t) = nullptr;
 void (*g_flame)(int16_t) = nullptr;
@@ -130,7 +131,7 @@ void lava_burn(uintptr_t item) {
     if (!on[FIREPROOF]) g_lava_burn(item);
 }
 void triggers(const uint16_t* data, int heavy) {
-    if (on[FIREPROOF] && data && !heavy && (*data & tomb::FD_KIND) == tomb::FD_LAVA) data = *data & tomb::FD_LAST ? nullptr : data + 1;
+    if ((on[FIREPROOF] || in_flight()) && data && !heavy && (*data & tomb::FD_KIND) == tomb::FD_LAVA) data = *data & tomb::FD_LAST ? nullptr : data + 1;
     g_triggers(data, heavy);
 }
 void as_cheat(void (*control)(int16_t), int16_t fx) {

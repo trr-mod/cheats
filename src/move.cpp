@@ -200,6 +200,8 @@ void sprint() {
 
 }  // namespace
 
+bool in_flight() { return g_flying; }
+
 void move_pre(uint8_t* item) {
     g_moving_her = true;
     const bool alive = at<int16_t>(item, tomb::ITEM_HITPOINTS) > 0;

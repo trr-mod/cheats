@@ -769,6 +769,21 @@ static void fake_hooks() {
         tick([&] { CHECK(slide(g_her, c) == (on ? 0 : 1) && look() == (on ? tomb::COLL_LAVA_IS_PIT : 0xF)); });
         CHECK(look() == 0xF);                        // not while something else is moved
     }
+    if (tomb::now->test_triggers) {                  // flying, she touches no floor: nor a deadly one
+        const auto step = hook<void(const uint16_t*, int)>(tomb::now->test_triggers);
+        const uint16_t data[] = {tomb::FD_LAVA, 0x8004};
+        for (const bool on : {true, false}) {
+            only({});
+            if (on) only({"fly"});
+            stand();
+            tick([&] {
+                step(data, 0);
+                CHECK(g_triggers_seen == data + (on ? 1 : 0));
+                step(data, 1);
+                CHECK(g_triggers_seen == data);
+            });
+        }
+    }
     mem<uint8_t*>(tomb::now->lara_item) = nullptr; // between two levels
     only({"god", "air", "fireproof", "fly", "feather", "footing", "double_jump", "infinite_jump"});
     her_info(tomb::INFO_WATER_STATUS) = 0;
@@ -1244,6 +1259,29 @@ static void real_code() {
         only({});
         stand();
         tick();
+    });
+    guarded("flying high above a deadly floor", [] {  // TR2 and 3 take a swimmer for somebody in it
+        static const auto control = reinterpret_cast<void (*)(uintptr_t)>(g_base + tomb::now->lara_control);
+        g_floor_data[5] = tomb::FD_LAVA | tomb::FD_LAST;
+        for (int k = 0; k < 16; ++k) at<uint16_t>(g_sectors[0].data(), k * tomb::SECTOR_STRIDE) = 5;
+        mem<int16_t>(P.free_effect) = -1;
+        for (int i = 0; i < kAnims; ++i) at<int16_t>(g_anims.data(), i * tomb::ANIM_STRIDE + tomb::ANIM_FIRST_FRAME + 2) = 32000;   // (its last frame)
+        for (const bool god : {false, true}) {       // (that would keep her alive, but stop her there)
+            only({"fly"});
+            if (god) only({"fly", "god"});
+            stand();
+            at<int32_t>(g_her, tomb::ITEM_POS_Y) = -2048;
+            for (int i = 0; i < 12; ++i) {
+                mem<uint32_t>(tomb::now->input_flags) = tomb::IN_JUMP;
+                tick([] { control(0); });
+            }
+            printf("    god %d: %d hit points left, at speed %d\n", god, her(tomb::ITEM_HITPOINTS), her(tomb::ITEM_FALL_SPEED));
+            CHECK(her(tomb::ITEM_HITPOINTS) == 1000 && her(tomb::ITEM_FALL_SPEED) > 150);
+        }
+        only({});
+        stand();
+        tick();
+        game_memory();
     });
     guarded("flying into the next room", [] {        // room 1 begins where room 0 ends, at x = 3072
         static const auto control = reinterpret_cast<void (*)(uintptr_t)>(g_base + tomb::now->lara_control);

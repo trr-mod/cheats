@@ -24,6 +24,7 @@ inline bool on_foot() {
 }
 void pose(uint8_t* item, int16_t anim, int16_t state);   // an animation from its first frame
 bool low(int16_t state);              // crouching or on all fours (TR3)
+bool in_flight();                    // Fly Mode has her in the air
 extern void (*sound)(bool high);     // heard when a key was used: there is nothing else to see (the tests listen here)
 
 // Before and after the game moves her. She is there; she may be dead.
