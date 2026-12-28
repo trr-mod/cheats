@@ -1,123 +1,140 @@
 # TR Mod Cheats
 
-Cheat per **Tomb Raider I-III Remastered**, da accendere e spegnere dal menu di gioco. È una mod per TR Mod Loader.
+Cheats for **Tomb Raider I-III Remastered**, each with its switch in the menu inside the game. A mod for
+[TR Mod Loader](../../../tr-mod-loader).
 
-Versione 1.8.
+<p align="center"><img src="docs/cheats.gif" width="886" alt="Fly Mode in Antarctica: Lara flies along the ship, with the new and with the classic graphics side by side"></p>
 
-## Giochi
+Version 1.0.0. For the Steam build 25209630 of the game, on Windows.
 
-La stessa DLL funziona con tutti e tre i giochi.
+**[Download](../../releases/latest)** · [Install](#install) · [The cheats](#the-cheats) · [Good to know](#good-to-know)
 
-| Gioco | Cartella | Stato |
-|---|---|---|
-| Tomb Raider I | `1` | funziona, provata nel gioco (build Steam 25209630) |
-| Tomb Raider II | `2` | funziona, provata nel gioco (build Steam 25209630) |
-| Tomb Raider III | `3` | funziona, provata nel gioco (build Steam 25209630) |
+## Install
 
-## Installare
+You need [TR Mod Loader](../../../tr-mod-loader) **1.0.0 or later** first. Then, with the game closed:
 
-Scarica lo zip dell'ultima versione dalle [Release](../../releases/latest) ed estrailo in una cartella qualsiasi, non in quella del gioco.
+1. Download the zip from [Releases](../../releases/latest) and extract it anywhere but in the game's folder.
+2. Copy what is in `dist\1` into the game's folder `1` for Tomb Raider I, `dist\2` into `2` for II, `dist\3` into `3` for III. `cheats.dll` ends up
+   in `mods`.
+3. Start the game, press F11, open **Loader and mods** and switch on `cheats.dll`.
+4. Start the game again.
 
-Serve prima **TR Mod Loader 0.9.0 o successivo** (repository `tr-mod-loader`; per i primi due giochi basta la 0.7.0).
-Poi, a gioco chiuso:
+## The cheats
 
-1. copia il contenuto di `dist\1` nella cartella `1` del gioco per Tomb Raider I, quello di `dist\2` nella `2` per il II
-   e quello di `dist\3` nella `3` per il III: `cheats.dll` finisce in `mods`;
-2. avvia il gioco, premi F11, apri "Loader e mod" e accendi `cheats.dll`;
-3. riavvia il gioco.
+Press F11 and open the page **Cheats**. What you switch on works as soon as you close the menu. Cheats are never saved: every time the game
+starts, they are all off.
 
-## I cheat
+<p align="center"><img src="docs/page.gif" width="400" alt="The page of the cheats, switching some of them on"> <img src="docs/page-classic.png" width="400" alt="The same page with the classic graphics, in Tomb Raider III"></p>
 
-Si trovano nella pagina "Cheat" del menu (F11) e hanno effetto appena lo chiudi. Non vengono mai salvati: a ogni avvio sono
-tutti spenti.
+### Protection
 
 | | |
 |---|---|
-| God Mode | la salute resta quella che ha e non scende più, i medikit la alzano come sempre; trappole, massi e cadute non uccidono; in Tomb Raider III nemmeno il veleno e la corrente |
-| Ossigeno infinito | sott'acqua il fiato non finisce; in Tomb Raider III l'acqua gelida non raffredda Lara |
-| A prova di fuoco | fiamme, lanciafiamme e lava non fanno nulla, nemmeno a camminarci sopra |
-| Volo | Lara vola ovunque, anche sott'acqua, con i comandi del nuoto ma più veloce e senza bolle, bracciate né barra dell'ossigeno; a mezz'aria, ferma, raccoglie oggetti e tira leve come sott'acqua. Quando lo spegni, cade |
-| Caduta piuma | le cadute lunghe rallentano e non fanno male; i salti normali restano uguali |
-| Passo sicuro | niente scivolate: sta in piedi e cammina sui pendii ripidi |
-| Doppio salto | un secondo salto in aria |
-| Salto infinito | salti in aria a volontà, verso la direzione premuta; sostituisce il doppio salto |
-| Scatto infinito | solo in Tomb Raider III: Lara scatta finché vuoi, senza stancarsi |
-| Un colpo uccide | ogni colpo a segno di Lara uccide, con qualunque arma: proiettili, arpioni, granate, razzi |
-| Munizioni infinite | sparare non consuma munizioni, con nessuna arma: ogni arma tiene quelle che ha. Un'arma scarica resta scarica: le munizioni le dà "Tutte le armi" |
-| Oggetti illimitati | medikit e razzi segnalatori non calano quando li usi; se non ne hai, restano a zero. Chiavi e oggetti da usare nel livello si consumano come sempre |
-| Durata razzi infinita | in Tomb Raider II e III: un razzo segnalatore acceso non si spegne, né in mano né a terra. A terra restano accesi gli ultimi 8 lanciati, i più vecchi si consumano |
-| Tutte le armi | le armi che il livello ha, con munizioni |
-| Tutti gli oggetti | 20 medikit e tutto ciò che è ancora nel livello, chiavi comprese; in Tomb Raider II e III anche razzi segnalatori. Restano dove sono lo Scion, i segreti del II e i manufatti del III |
+| **God Mode** | Lara's health stays as it is and no longer drops. Medipacks still raise it. Traps, boulders and falls do not kill her; in III, neither do poison and electricity. |
+| **Infinite Oxygen** | She never runs out of breath under water. In III icy water does not chill her. |
+| **Fireproof** | Flames, flamethrowers and lava do nothing, even if she walks on it. |
 
-Su un veicolo di Tomb Raider II o III volo, caduta piuma, passo sicuro e salti non hanno effetto finché Lara non scende. God
-Mode protegge lei, non il veicolo.
-
-"Un colpo uccide" vale per chiunque Lara colpisca, anche per chi sta dalla sua parte. Alcuni nemici seguono le regole del gioco:
-
-- il sosia di Lara in Tomb Raider I non è toccato dal cheat: ferirlo ferisce lei;
-- in Tomb Raider III, Sophia non è toccata dal cheat, e Tony si può uccidere solo quando inizia a combattere;
-- chi nel gioco si rialza dopo essere caduto, come Natla o Willard, lo fa anche qui.
-
-"Tutti gli oggetti" svuota il livello, e se poi salvi la partita resta così: conviene salvare prima, in un altro posto.
-
-A ogni voce si può dare un tasto, in fondo alla pagina: un suono acuto dice acceso, uno grave spento. I tasti vengono salvati,
-in `mods\cheats.ini`; senza menu sono l'unico modo di usare i cheat.
-
-"A prova di fuoco", "Volo", "Passo sicuro", "Un colpo uccide", "Oggetti illimitati" e "Durata razzi infinita" agganciano funzioni del gioco. Se un'altra mod le ha già
-cambiate restano disattivati, e `loader.log` lo dice.
-
-## Lingue
-
-È tradotta nelle 20 lingue del gioco e segue quella scelta lì, anche se la cambi mentre giochi. I testi sono in `lang\`, un
-file per lingua con righe `inglese = traduzione`, e finiscono nella DLL quando la compili. Le traduzioni non sono ancora state
-rilette da chi parla quelle lingue.
-
-## Compilare
-
-Serve solo PowerShell 7.
-
-    .\build.ps1          # crea cheats.dll in dist\1\mods, dist\2\mods e dist\3\mods
-    .\build.ps1 -Test    # la crea ed esegue le prove
-
-Il compilatore è quello di `tr-mod-loader`, se quella repository è nella cartella accanto e l'ha già scaricato; altrimenti
-viene scaricato in `.toolchain\` (circa 180 MB, 700 su disco). Non installa nulla: per toglierlo basta cancellare la cartella.
-
-Le prove lavorano su copie in `build\run-...`; la cartella del gioco viene solo letta. Se il gioco c'è, i cheat vengono provati
-anche con le sue vere funzioni (movimento, pendii, lava, fiamme, spari, inventario), senza avviarlo, e, se c'è anche il loader
-compilato, la mod viene caricata lì dentro. Quello che manca viene saltato.
-
-In `dist` c'è una cartella per gioco, come nel gioco. Oggi la DLL è la stessa nelle tre: riconosce da sola in quale gioco si
-trova. Se un giorno servisse una versione dedicata a uno solo, il suo posto c'è già.
-
-`sdk\` è una copia di quella del loader, così la mod si compila da sola. Per aggiornarla, con le due repository affiancate:
-`.\tools\update-sdk.ps1`. Una mod compilata con un SDK più nuovo del loader installato non parte, e il menu lo dice.
-
-## Pubblicare una versione
-
-1. Cambia la versione in `src\cheats.cpp` (`TRML_MOD`), in `src\cheats.rc` (due volte) e in questo README ("Versione ..."): se non coincidono, `build.ps1` si ferma e lo dice.
-2. Prova con `.\build.ps1 -Test` e nel gioco: su GitHub il gioco non c'è, e le prove che ne hanno bisogno vengono saltate.
-3. Fai il commit e il push su `main`.
-
-GitHub compila, esegue le altre prove e pubblica la versione tra le [Release](../../releases), con il tag `v<versione>`, lo zip di
-`dist` e l'elenco dei commit dalla versione precedente. Un push che non cambia la versione non pubblica nulla. Il lavoro è in
-[release.yml](.github/workflows/release.yml); lo stesso zip si fa qui con `.\tools\package.ps1`, che lo mette in `build\`.
-
-## Cartelle
+### Movement
 
 | | |
 |---|---|
-| `src` | la mod; gli indirizzi dei giochi sono in `games.h` |
-| `lang` | le traduzioni |
-| `sdk` | l'interfaccia con il loader |
-| `tests` | le prove |
-| `tools` | il compilatore, il controllo delle traduzioni, la versione e lo zip, `update-sdk.ps1` |
+| **Fly Mode** | She flies anywhere, steered as when she swims, but faster. When she stops in the air she can pick up items and pull levers. She falls when it goes off. |
+| **Feather Fall** | Long falls slow down and do not hurt. Jumps stay as they are. |
+| **Sure Footing** | She does not slide: she stands and walks on steep slopes. |
+| **Double Jump** | A second jump in the air. |
+| **Infinite Jump** | As many jumps in the air as you like, in the direction you hold. It takes the place of Double Jump. |
+| **Infinite Sprint** | She sprints as long as you like (III only). |
 
-## Crediti
+### Weapons and items
 
-L'ispirazione viene da [Tomb Raider Remastered Remastered](https://github.com/linerec/tr1-remastered-remastered) di
-[linerec](https://github.com/linerec): da lì arrivano quasi tutti i cheat, che qui sono diventati una mod a sé, e gli indirizzi di Tomb Raider I.
-Grazie per averlo pubblicato come progetto open source.
+| | |
+|---|---|
+| **One-Hit Kills** | Every hit of Lara's kills, with any weapon. |
+| **Infinite Ammo** | Firing uses up no ammo. An empty gun stays empty: *Give Weapons* fills it. |
+| **Infinite Items** | Medipacks and flares are not used up; if you have none, you still have none. Keys are used as always. |
+| **Everlasting Flares** | A lit flare does not go out (II and III). On the ground, the last 8 stay lit. |
+| **Give Weapons** | Every gun the level has, with ammo. |
+| **Give Items** | 20 medipacks and everything still lying in the level, keys included; flares too in II and III. The Scion, the secrets of II and the artefacts of III stay where they are. |
 
-## Licenza
+**Keys.** At the end of the page each cheat can have a key of its own. A high tone means on, a low one off. The keys are saved.
 
-MIT. I cheat e gli indirizzi del gioco derivano da Tomb Raider Remastered Remastered di linerec (MIT).
+## Good to know
+
+- **Give Items empties the level**, and if you then save, it stays so. Save in another slot first.
+- One-Hit Kills works on anybody Lara hits, also those on her side. A few enemies keep the rules of the game:
+  - Lara's double in I is left out, because hurting it hurts her;
+  - in III Sophia is left out, and Tony can only be killed once he begins to fight;
+  - those who get up again in the game, such as Natla or Willard, do so here too.
+- On a vehicle, flying, Feather Fall, Sure Footing and the jumps do nothing until Lara gets off. God Mode protects her, not the vehicle.
+- Some cheats need functions of the game that another mod may have changed already. Those cheats then stay off, and `loader.log` says so.
+- Without the menu, the keys in `mods\cheats.ini` are the only way to use the cheats.
+
+## Languages
+
+The mod speaks the 20 languages of the game and follows the one chosen there. The translations have not been reviewed by native speakers yet:
+corrections are welcome.
+
+## For developers
+
+<details>
+<summary><b>Building</b></summary>
+
+All you need is PowerShell 7.
+
+    .\build.ps1          # makes cheats.dll in dist\1\mods, dist\2\mods and dist\3\mods
+    .\build.ps1 -Test    # makes it and runs the tests
+
+The compiler is the one of `tr-mod-loader`, if that repository is in the folder beside this one and already has it. Otherwise it is downloaded
+into `.toolchain\` (about 180 MB, 700 on disk). It installs nothing: to get rid of it, delete the folder.
+
+With the game installed, the tests also try the cheats on the game's real functions (movement, slopes, lava, flames, shots, inventory), without starting it. The game's folder is only read. What needs the game, or `tr-mod-loader` built beside this repository, is skipped if it is not there.
+
+`sdk\` is a copy of the loader's. To update it, with the two repositories side by side: `.\tools\update-sdk.ps1`. A mod built with a newer SDK than
+the loader installed does not start, and the menu says so.
+
+</details>
+
+<details>
+<summary><b>Translations</b></summary>
+
+The texts are in English in the code; the translations are in `lang\`, a file for each language with lines `English = translation`. They are put into
+the DLL when building, and `build.ps1` checks that they match the code.
+
+</details>
+
+<details>
+<summary><b>Publishing a version</b></summary>
+
+1. Change the version in `src\cheats.cpp` (`TRML_MOD`), in `src\cheats.rc` (twice) and in this README ("Version ..."). If they differ, `build.ps1`
+   stops and says so.
+2. Try it with `.\build.ps1 -Test` and in the game: GitHub does not have the game, so there the tests that need it are skipped.
+3. Commit, and push to `main`.
+
+GitHub then builds it, runs the other tests and publishes the version on the Releases page, with the tag `v<version>`, the zip of `dist` and the
+commits since the last version. A push that does not change the version publishes nothing. `.\tools\package.ps1` makes the same zip here, in `build\`.
+
+</details>
+
+<details>
+<summary><b>Folders</b></summary>
+
+| | |
+|---|---|
+| `src` | the mod; the addresses of the games are in `games.h` |
+| `lang` | the translations |
+| `sdk` | the interface with the loader |
+| `tests` | the tests |
+| `tools` | the compiler, the check of the translations, the version and the zip, `update-sdk.ps1` |
+| `docs` | the pictures of this page |
+
+</details>
+
+## Credits
+
+This project was inspired by [Tomb Raider Remastered Remastered](https://github.com/linerec/tr1-remastered-remastered) by
+[linerec](https://github.com/linerec): nearly all the cheats, which here became a mod of their own, and the addresses of Tomb Raider I come from
+there. Thank you for publishing it as open source!
+
+## Licence
+
+[MIT](LICENSE). Not affiliated with or endorsed by the publishers and developers of the game.
