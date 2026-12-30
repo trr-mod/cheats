@@ -1,5 +1,5 @@
 ; English = el (UTF-8, one text a line)
-Cheats = Κόλπα
+Cheats = Cheats
 Off at every start, never saved = Κλειστά σε κάθε εκκίνηση, δεν αποθηκεύονται ποτέ
 God Mode = Αθανασία
 Her health does not drop. Traps, boulders and falls do not kill her. = Η υγεία της δεν μειώνεται. Παγίδες, βράχοι και πτώσεις δεν τη σκοτώνουν.
@@ -46,4 +46,4 @@ As the game goes on = Μόλις συνεχιστεί το παιχνίδι
 Not while she is dead = Όχι όσο είναι νεκρή
 New guns: %d, plus ammo = Νέα όπλα: %d, και πυρομαχικά
 Medipacks: %d, found: %d = Ιατρικά κουτιά: %d, βρέθηκαν: %d
-Cheats: health, oxygen, flying, jumps, weapons and items = Κόλπα: υγεία, οξυγόνο, πτήση, άλματα, όπλα και αντικείμενα
+Cheats: health, oxygen, flying, jumps, weapons and items = Cheats: υγεία, οξυγόνο, πτήση, άλματα, όπλα και αντικείμενα

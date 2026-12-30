@@ -19,7 +19,7 @@ Press jump again in the air, once a jump. = Натисніть стрибок і
 Infinite Jump = Нескінченний стрибок
 Press jump in the air as often as you like; hold a direction to go that way. = Натискайте стрибок у повітрі скільки завгодно; утримуйте напрямок, щоб летіти туди.
 Infinite Sprint = Нескінченний ривок
-She sprints as long as you like. = Вона біжить ривком скільки завгодно.
+She sprints as long as you like. = Ривок триває скільки завгодно.
 One-Hit Kills = Вбивство з одного влучання
 Every hit from her weapons kills. Bosses only once they can be hurt. = Кожне влучання з її зброї вбиває. Босів — лише коли їх можна поранити.
 Infinite Ammo = Нескінченні набої
@@ -43,7 +43,7 @@ Medipacks, flares, and everything still lying in this level, keys too. Not the a
 Last given = Отримано
 Keys (optional) = Клавіші (за бажанням)
 As the game goes on = Щойно гра продовжиться
-Not while she is dead = Не поки вона мертва
+Not while she is dead = Не можна, поки вона мертва
 New guns: %d, plus ammo = Нова зброя: %d, а також набої
 Medipacks: %d, found: %d = Аптечки: %d, знайдено: %d
 Cheats: health, oxygen, flying, jumps, weapons and items = Чити: здоров'я, кисень, політ, стрибки, зброя та предмети

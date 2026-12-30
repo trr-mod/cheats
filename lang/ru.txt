@@ -19,7 +19,7 @@ Press jump again in the air, once a jump. = Нажмите прыжок ещё �
 Infinite Jump = Бесконечный прыжок
 Press jump in the air as often as you like; hold a direction to go that way. = Нажимайте прыжок в воздухе сколько угодно; удерживайте направление, чтобы лететь туда.
 Infinite Sprint = Бесконечный рывок
-She sprints as long as you like. = Она бежит рывком сколько угодно.
+She sprints as long as you like. = Рывок длится сколько угодно.
 One-Hit Kills = Убийство с одного попадания
 Every hit from her weapons kills. Bosses only once they can be hurt. = Каждое попадание из её оружия убивает. Боссов — только когда их можно ранить.
 Infinite Ammo = Бесконечные патроны
@@ -43,7 +43,7 @@ Medipacks, flares, and everything still lying in this level, keys too. Not the a
 Last given = Получено
 Keys (optional) = Клавиши (по желанию)
 As the game goes on = Как только игра продолжится
-Not while she is dead = Не пока она мертва
+Not while she is dead = Нельзя, пока она мертва
 New guns: %d, plus ammo = Новое оружие: %d, плюс патроны
 Medipacks: %d, found: %d = Аптечки: %d, найдено: %d
 Cheats: health, oxygen, flying, jumps, weapons and items = Читы: здоровье, кислород, полёт, прыжки, оружие и предметы

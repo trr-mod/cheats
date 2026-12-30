@@ -1,28 +1,29 @@
-# TR Mod Cheats
+# TRR Mod: Cheats
 
-Cheats for **Tomb Raider I-III Remastered**, each with its switch in the menu inside the game. A mod for
-[TR Mod Loader](https://github.com/trr-mod/loader).
+Fifteen cheats for **Tomb Raider I-III Remastered**, each with its own switch and key in the in-game menu: God Mode, Fly Mode, infinite ammo,
+oxygen and items, one-hit kills, double jump, all weapons and more. Every cheat is off again each time the game starts. Requires
+[TRR Mod: Loader](https://github.com/trr-mod/loader).
 
 <p align="center"><img src="docs/cheats.gif" width="886" alt="Fly Mode in Antarctica: Lara flies along the ship, with the new and with the classic graphics side by side"></p>
 
-Version 1.0.0. For the Steam build 25209630 of the game, on Windows.
+Version 1.0.0. For the Steam version of the game on Windows (build 25209630).
 
 **[Download](https://github.com/trr-mod/cheats/releases/latest)** · [Install](#install) · [The cheats](#the-cheats) · [Good to know](#good-to-know)
 
 ## Install
 
-You need [TR Mod Loader](https://github.com/trr-mod/loader) **1.0.0 or later** first. Then, with the game closed:
+You need [TRR Mod: Loader](https://github.com/trr-mod/loader) **1.0.0 or later** installed first. Then, with the game closed:
 
-1. Download the zip from [Releases](https://github.com/trr-mod/cheats/releases/latest) and extract it anywhere but in the game's folder.
-2. Copy what is in `dist\1` into the game's folder `1` for Tomb Raider I, `dist\2` into `2` for II, `dist\3` into `3` for III. `cheats.dll` ends up
-   in `mods`.
-3. Start the game, press F11, open **Loader and mods** and switch on `cheats.dll`.
-4. Start the game again.
+1. Download the zip from [Releases](https://github.com/trr-mod/cheats/releases/latest) and extract it anywhere outside the game's folder.
+2. Copy the contents of `dist\1` into the game's folder `1` for Tomb Raider I, `dist\2` into `2` for II and `dist\3` into `3` for III: you only
+   need the games you play. `cheats.dll` ends up in their `mods` folder.
+3. Start the game, press **F11**, open **Loader and mods** and switch on `cheats.dll`.
+4. Restart the game.
 
 ## The cheats
 
-Press F11 and open the page **Cheats**. What you switch on works as soon as you close the menu. Cheats are never saved: every time the game
-starts, they are all off.
+Press F11 and open the **Cheats** page. Whatever you switch on takes effect as soon as you close the menu. Cheats are never remembered: every
+time the game starts, they are all off.
 
 <p align="center"><img src="docs/page.gif" width="400" alt="The page of the cheats, switching some of them on"> <img src="docs/page-classic.png" width="400" alt="The same page with the classic graphics, in Tomb Raider III"></p>
 
@@ -56,23 +57,24 @@ starts, they are all off.
 | **Give Weapons** | Every gun the level has, with ammo. |
 | **Give Items** | 20 medipacks and everything still lying in the level, keys included; flares too in II and III. The Scion, the secrets of II and the artefacts of III stay where they are. |
 
-**Keys.** At the end of the page each cheat can have a key of its own. A high tone means on, a low one off. The keys are saved.
+**Keys.** At the bottom of the page each cheat can have a key of its own, to switch it while you play: a high tone means on, a low one off.
+The keys are remembered.
 
 ## Good to know
 
-- **Give Items empties the level**, and if you then save, it stays so. Save in another slot first.
-- One-Hit Kills works on anybody Lara hits, also those on her side. A few enemies keep the rules of the game:
+- **Give Items empties the level** of its pickups, and if you save afterwards it stays that way. Save in another slot first.
+- One-Hit Kills works on anyone Lara hits, allies included. A few enemies keep the rules of the game:
   - Lara's double in I is left out, because hurting it hurts her;
   - in III Sophia is left out, and Tony can only be killed once he begins to fight;
   - those who get up again in the game, such as Natla or Willard, do so here too.
 - On a vehicle, flying, Feather Fall, Sure Footing and the jumps do nothing until Lara gets off. God Mode protects her, not the vehicle.
 - Some cheats need functions of the game that another mod may have changed already. Those cheats then stay off, and `loader.log` says so.
-- Without the menu, the keys in `mods\cheats.ini` are the only way to use the cheats.
+- If you run the loader without its menu, the keys in `mods\cheats.ini` are the only way to use the cheats.
 
 ## Languages
 
-The mod speaks the 20 languages of the game and follows the one chosen there. The translations have not been reviewed by native speakers yet:
-corrections are welcome.
+The mod is available in the game's 20 languages and follows the one chosen in the game's options. The translations have not been reviewed by
+native speakers yet: corrections are welcome.
 
 ## For developers
 
