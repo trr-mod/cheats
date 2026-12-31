@@ -1,24 +1,31 @@
 # TRR Mod: Cheats
 
 Fifteen cheats for **Tomb Raider I-III Remastered**, each with its own switch and key in the in-game menu: God Mode, Fly Mode, infinite ammo,
-oxygen and items, one-hit kills, double jump, all weapons and more. Every cheat is off again each time the game starts. Requires
+oxygen and items, one-hit kills, double jump, all weapons and more. All cheats are switched off again every time the game starts. Requires
 [TRR Mod: Loader](https://github.com/trr-mod/loader).
 
 <p align="center"><img src="docs/cheats.gif" width="886" alt="Fly Mode in Antarctica: Lara flies along the ship, with the new and with the classic graphics side by side"></p>
 
-Version 1.1.0. For the Steam and GOG versions of the game on Windows (Steam build 25209630, GOG build 60089001912254513).
+Version 1.1.1. For the Steam and GOG versions of the game on Windows (Steam build 25209630, GOG build 60089001912254513). Other versions, such as the one from the
+Epic Games Store, are not supported yet.
 
 **[Download](https://github.com/trr-mod/cheats/releases/latest)** · [Install](#install) · [The cheats](#the-cheats) · [Good to know](#good-to-know)
 
 ## Install
 
-You need [TRR Mod: Loader](https://github.com/trr-mod/loader) **1.1.0 or later** installed first. Then, with the game closed:
+You need [TRR Mod: Loader](https://github.com/trr-mod/loader) **1.1.0 or later** installed first. The steps are the same for Steam and GOG. With the game closed:
 
 1. Download the zip from [Releases](https://github.com/trr-mod/cheats/releases/latest) and extract it anywhere outside the game's folder.
-2. Copy the contents of `dist\1` into the game's folder `1` for Tomb Raider I, `dist\2` into `2` for II and `dist\3` into `3` for III: you only
-   need the games you play. `cheats.dll` ends up in their `mods` folder.
+2. Copy the contents of `dist\1` into the game's folder `1` for Tomb Raider I, `dist\2` into `2` for II and `dist\3` into `3` for III. You only
+   need to do this for the games you play. `cheats.dll` ends up in their `mods` folder.
 3. Start the game, press **F11**, open **Loader and mods** and switch on `cheats.dll`.
 4. Restart the game.
+
+| | |
+|---|---|
+| **Update** | With the game closed, copy the new `cheats.dll` over the old one in each `mods` folder. Your settings are kept. If you are coming from 1.0.0, update the loader to 1.1.0 first. |
+| **Switch it off** | Press F11, open **Loader and mods**, switch off `cheats.dll` and restart the game. |
+| **Uninstall** | With the game closed, delete `cheats.dll` from the `mods` folders. Your keys are in `mods\cheats.ini`: delete it too if you do not want to keep them. The mod leaves nothing else behind. |
 
 ## The cheats
 
@@ -31,33 +38,33 @@ time the game starts, they are all off.
 
 | | |
 |---|---|
-| **God Mode** | Lara's health stays as it is and no longer drops. Medipacks still raise it. Traps, boulders and falls do not kill her; in III, neither do poison and electricity. |
-| **Infinite Oxygen** | She never runs out of breath under water. In III icy water does not chill her. |
-| **Fireproof** | Flames, flamethrowers and lava do nothing, even if she walks on it. |
+| **God Mode** | Lara's health no longer drops, and medipacks still raise it. Traps, boulders and falls do not kill her; in III, neither do poison and electricity. |
+| **Infinite Oxygen** | She never runs out of breath under water. In III, icy water does not chill her. |
+| **Fireproof** | Flames, flamethrowers and lava do nothing, even if she walks on lava. |
 
 ### Movement
 
 | | |
 |---|---|
-| **Fly Mode** | She flies anywhere, steered as when she swims, but faster. When she stops in the air she can pick up items and pull levers. She falls when it goes off. |
+| **Fly Mode** | Lara flies anywhere, with the same controls as swimming, only faster. When she stops in the air she can pick up items and pull levers. She falls when you switch it off. |
 | **Feather Fall** | Long falls slow down and do not hurt. Jumps stay as they are. |
-| **Sure Footing** | She does not slide: she stands and walks on steep slopes. |
+| **Sure Footing** | She does not slide: she can stand and walk on steep slopes. |
 | **Double Jump** | A second jump in the air. |
 | **Infinite Jump** | As many jumps in the air as you like, in the direction you hold. It takes the place of Double Jump. |
-| **Infinite Sprint** | She sprints as long as you like (III only). |
+| **Infinite Sprint** | She sprints for as long as you like (III only). |
 
 ### Weapons and items
 
 | | |
 |---|---|
-| **One-Hit Kills** | Every hit of Lara's kills, with any weapon. |
-| **Infinite Ammo** | Firing uses up no ammo. An empty gun stays empty: *Give Weapons* fills it. |
-| **Infinite Items** | Medipacks and flares are not used up; if you have none, you still have none. Keys are used as always. |
-| **Everlasting Flares** | A lit flare does not go out (II and III). On the ground, the last 8 stay lit. |
-| **Give Weapons** | Every gun the level has, with ammo. |
+| **One-Hit Kills** | Every hit Lara lands kills, with any weapon. |
+| **Infinite Ammo** | Firing uses up no ammo. An empty gun stays empty: use *Give Weapons* to fill it. |
+| **Infinite Items** | Medipacks and flares are not used up. If you have none, you still have none. Keys are used up as always. |
+| **Everlasting Flares** | A lit flare does not go out (II and III). On the ground, the last 8 flares stay lit. |
+| **Give Weapons** | Every gun the current level has, with plenty of ammo. |
 | **Give Items** | 20 medipacks and everything still lying in the level, keys included; flares too in II and III. The Scion, the secrets of II and the artefacts of III stay where they are. |
 
-**Keys.** At the bottom of the page each cheat can have a key of its own, to switch it while you play: a high tone means on, a low one off.
+**Keys.** At the bottom of the page each cheat can have a key of its own, to switch it while you play: a high tone means on, a low tone means off.
 The keys are remembered.
 
 ## Good to know
@@ -66,8 +73,8 @@ The keys are remembered.
 - One-Hit Kills works on anyone Lara hits, allies included. A few enemies keep the rules of the game:
   - Lara's double in I is left out, because hurting it hurts her;
   - in III Sophia is left out, and Tony can only be killed once he begins to fight;
-  - those who get up again in the game, such as Natla or Willard, do so here too.
-- On a vehicle, flying, Feather Fall, Sure Footing and the jumps do nothing until Lara gets off. God Mode protects her, not the vehicle.
+  - enemies that get up again in the game, such as Natla or Willard, do so here too.
+- On a vehicle, Fly Mode, Feather Fall, Sure Footing and the jumps do nothing until Lara gets off. God Mode protects her, not the vehicle.
 - Some cheats need functions of the game that another mod may have changed already. Those cheats then stay off, and `loader.log` says so.
 - If you run the loader without its menu, the keys in `mods\cheats.ini` are the only way to use the cheats.
 

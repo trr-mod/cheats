@@ -147,7 +147,7 @@ struct Game {
     uint32_t build = TRML_BUILD_STEAM;   // TRML_BUILD_...: whose game this is
 };
 constexpr const char AIR_DESC[] = "She never runs out of breath under water.";
-constexpr const char SUPPLIES_DESC[] = "Using medipacks and flares does not use them up.";
+constexpr const char SUPPLIES_DESC[] = "Medipacks and flares are not used up when she uses them.";
 constexpr uint16_t INFO_EXTRA_ANIM = 4;           // info_flags: an animation of its own (a shark has her...)
 
 inline constexpr Game TR1 = {
@@ -158,7 +158,7 @@ inline constexpr Game TR1 = {
     {{89, 20}, {90, 10}, {91, 10}}, {{93, 10}, {94, 10}},
     {{84, 4}, {89, 3}, {93, 2}, {110, 4}, {126, 1}, {129, 4}, {141, 2}},   // puzzle items 110, lead bar 126, keys 129
     "Medipacks, and everything still lying in this level, keys too. Not the Scion.", AIR_DESC,   // (that ends the level or starts a scene)
-    "Using medipacks does not use them up."};
+    "Medipacks are not used up when she uses them."};
 
 inline constexpr Game TR2 = {
     TRML_GAME_TR2, 0x53640, 0x37CBB0, 0x37CA00, 0x532D2C, 0x434EB0, 0x434EA0, 0x434D60, 0x434D64, 0x434D30, 0x45EEE0, 0x434B58, 0x532700,

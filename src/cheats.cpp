@@ -3,7 +3,7 @@
 
 #include <windows.h>
 
-TRML_MOD("cheats", "Cheats", "1.1.0", "TRR Mod", TRML_GAME_TR1 | TRML_GAME_TR2 | TRML_GAME_TR3, TRML_BUILD_STEAM | TRML_BUILD_GOG)
+TRML_MOD("cheats", "Cheats", "1.1.1", "TRR Mod", TRML_GAME_TR1 | TRML_GAME_TR2 | TRML_GAME_TR3, TRML_BUILD_STEAM | TRML_BUILD_GOG)
 
 using trml::tr;
 
@@ -47,7 +47,7 @@ template <int C> static void flip() {
 
 static void want(bool& what) {              // done in the next tick, not while the inventory may be open
     what = true;
-    g_given.text("As the game goes on");
+    g_given.text("When the game resumes");
 }
 
 static void give(const uint8_t* item) {
@@ -106,17 +106,17 @@ bool mod_init(trml::Mod& mod) {
         {"fireproof", "fireproof_key", "Fireproof",
          "She does not catch fire; flames and lava do not hurt her, lava floors do not kill her.", &flip<FIREPROOF>},
         {"fly", "fly_key", "Fly Mode",
-         "She flies anywhere, steered as when she swims. She falls when it goes off.", &flip<FLY>},
+         "She flies anywhere, with the same controls as swimming. She falls when you switch it off.", &flip<FLY>},
         {"feather", "feather_key", "Feather Fall",
          "Long falls slow down to a gentle float and do not hurt. Jumps stay as they are.", &flip<FEATHER>},
         {"footing", "footing_key", "Sure Footing",
          "She does not slide: she stands and walks on steep slopes.", &flip<FOOTING>},
         {"double_jump", "double_jump_key", "Double Jump",
-         "Press jump again in the air, once a jump.", &flip<DOUBLE_JUMP>},
+         "Press jump again in the air, once per jump.", &flip<DOUBLE_JUMP>},
         {"infinite_jump", "infinite_jump_key", "Infinite Jump",
          "Press jump in the air as often as you like; hold a direction to go that way.", &flip<INFINITE_JUMP>},
         {"sprint", "sprint_key", "Infinite Sprint",
-         "She sprints as long as you like.", &flip<SPRINT>},
+         "She sprints for as long as you like.", &flip<SPRINT>},
         {"one_hit", "one_hit_key", "One-Hit Kills",
          "Every hit from her weapons kills. Bosses only once they can be hurt.", &flip<ONE_HIT>},
         {"ammo", "ammo_key", "Infinite Ammo",
