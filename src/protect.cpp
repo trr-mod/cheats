@@ -158,6 +158,8 @@ void protect_pre(uint8_t* item) {
 void protect_post(uint8_t* item) { god(item); }
 
 bool hook_harm(trml::Mod& mod) {
+    // (GOG's game keeps other registers here: it begins with other instructions)
+    if (tomb::now->build == TRML_BUILD_GOG) return mod.hook(tomb::now->hurt_lara, {0x48, 0x89, 0x5C, 0x24, 0x18}, &hurt, &g_hurt);
     return mod.hook(tomb::now->hurt_lara, {0x40, 0x53, 0x56, 0x41, 0x56, 0x48, 0x83, 0xEC, 0x20}, &hurt, &g_hurt);
 }
 
@@ -174,7 +176,7 @@ bool hook_fire(trml::Mod& mod) {
                  mod.hook(g.flame_control, {0x40, 0x53, 0x55, 0x57, 0x48, 0x83, 0xEC, 0x30}, &flame, &g_flame);
             break;
         case TRML_GAME_TR3:
-            ok = mod.hook(g.test_triggers, {0x89, 0x54, 0x24, 0x10, 0x57}, &triggers, &g_triggers) &&
+            ok = mod.hook(g.test_triggers, {0x89, 0x54, 0x24, 0x10, uint8_t(g.build == TRML_BUILD_GOG ? 0x56 : 0x57)}, &triggers, &g_triggers) &&
                  mod.hook(g.flame_control, {0x48, 0x89, 0x5C, 0x24, 0x10}, &flame, &g_flame);
             break;
     }

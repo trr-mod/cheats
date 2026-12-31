@@ -3,7 +3,7 @@
 
 #include <windows.h>
 
-TRML_MOD("cheats", "Cheats", "1.0.0", "TRR Mod", TRML_GAME_TR1 | TRML_GAME_TR2 | TRML_GAME_TR3)
+TRML_MOD("cheats", "Cheats", "1.1.0", "TRR Mod", TRML_GAME_TR1 | TRML_GAME_TR2 | TRML_GAME_TR3, TRML_BUILD_STEAM | TRML_BUILD_GOG)
 
 using trml::tr;
 
@@ -90,7 +90,7 @@ static void tick(int phase) {
 }
 
 bool mod_init(trml::Mod& mod) {
-    tomb::now = &tomb::game(trml::game());
+    tomb::now = &tomb::game(trml::game(), trml::build());
     base = trml::game_base();
     mod.page("Cheats", "Off at every start, never saved", TRML_CRIMSON);
 

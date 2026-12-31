@@ -1,8 +1,12 @@
 // What the mod knows of each game: addresses in its DLL (offsets from where it is loaded), object numbers. The structures and
 // Lara's animations are the same in all three. For Steam build 25209630: tomb1.dll with SHA-256 979990f9...1687, tomb2.dll with
-// c91e8fe7...3d1a, tomb3.dll with 067a1861...2e30; the loader starts no mod with any other build.
+// c91e8fe7...3d1a, tomb3.dll with 067a1861...2e30; and for GOG build 60089001912254513: 5bb06d27...2d3b, 961b9e39...ee46,
+// 76f41250...b964. The loader starts no mod with any other build.
 // TR1's come from Tomb Raider Remastered Remastered (src/game_tr1.h; linerec, MIT), found there by reverse engineering; those
 // of TR2 and TR3 were found by comparing the DLLs, which are built from much the same code.
+// GOG's game is the same code built into other files: the structures are the same, the addresses are not, and a few functions
+// begin with other instructions. Its addresses were found by comparing its DLLs with Steam's, function by function, and checked
+// against the names in the PDB files it comes with.
 #pragma once
 #include <cstdint>
 
@@ -140,6 +144,7 @@ struct Game {
     Boxes ammo[7], supplies[4];    // supplies: the first two are the medipacks
     Range collected[8];            // what Give Items picks up
     const char *items_desc, *air_desc, *supplies_desc;
+    uint32_t build = TRML_BUILD_STEAM;   // TRML_BUILD_...: whose game this is
 };
 constexpr const char AIR_DESC[] = "She never runs out of breath under water.";
 constexpr const char SUPPLIES_DESC[] = "Using medipacks and flares does not use them up.";
@@ -177,7 +182,45 @@ inline constexpr Game TR3 = {
     "Medipacks, flares, and everything still lying in this level, keys too. Not the artefacts.",
     "She never runs out of breath under water, and icy water does not chill her.", SUPPLIES_DESC};
 
-constexpr const Game& game(uint32_t bit) { return bit == TRML_GAME_TR3 ? TR3 : bit == TRML_GAME_TR2 ? TR2 : TR1; }
+// GOG's: all but the addresses is as in Steam's.
+inline constexpr Game TR1_GOG = [] {
+    Game g = TR1;
+    g.build = TRML_BUILD_GOG;
+    g.lara_control = 0x29840; g.lara_item = 0x33DB50; g.lara_info = 0x33D9A0; g.level_timer = 0x4F3C90; g.iface = 0x41FE30; g.input_flags = 0x41FB34;
+    g.input_axes = 0x41FD80; g.move_ref_yaw = 0x41FD84; g.room_count = 0x41FCF0; g.rooms = 0x41FE28; g.floor_data = 0x41FB20; g.items = 0x41FE38;
+    g.anims = 0x41FE40; g.objects = 0x41FE60; g.inv_request = 0x1FD90; g.inv_add_item = 0x1F6A0; g.inv_remove_item = 0x1FE40; g.display_pickup = 0x54740;
+    g.pickup_stat = 0x4F3CA6; g.above_water = 0x21110; g.under_water = 0x2C6A0; g.air_bar = 0x70E20; g.bubbles = 0x14550; g.test_slide = 0x26560;
+    g.coll_info = 0x6880; g.flame_control = 0x47C70; g.lava_fx_control = 0x48580; g.lava_burn = 0x48230; g.weapon_hit = 0x48C50; g.hurt_lara = 0x5AF00;
+    return g;
+}();
+inline constexpr Game TR2_GOG = [] {
+    Game g = TR2;
+    g.build = TRML_BUILD_GOG;
+    g.lara_control = 0x53570; g.lara_item = 0x37BC70; g.lara_info = 0x37BAC0; g.level_timer = 0x531DEC; g.iface = 0x433F70; g.input_flags = 0x433F60;
+    g.input_axes = 0x433E20; g.move_ref_yaw = 0x433E24; g.room_count = 0x433DF0; g.rooms = 0x45DFA0; g.floor_data = 0x433C18; g.items = 0x5317C0;
+    g.anims = 0x45DFA8; g.objects = 0x45DFC0; g.inv_request = 0x3AFA0; g.inv_add_item = 0x3A690; g.inv_remove_item = 0x3B050; g.display_pickup = 0x86430;
+    g.pickup_stat = 0x531E02; g.above_water = 0x3E480; g.under_water = 0x5A610; g.swim_coll = 0x5B0D0; g.air_bar = 0xA2540; g.bubbles = 0x1DC70;
+    g.test_slide = 0x45BC0; g.coll_info = 0x9DC0; g.flame_control = 0x7D550; g.lava_fx_control = 0x7DE30; g.test_triggers = 0xE010; g.fire_control = 0x5D620;
+    g.weapon_hit = 0x7E3A0; g.flare_control = 0x4E190; g.hurt_lara = 0x8C8C0;
+    return g;
+}();
+inline constexpr Game TR3_GOG = [] {
+    Game g = TR3;
+    g.build = TRML_BUILD_GOG;
+    g.lara_control = 0x76670; g.lara_item = 0x3D3B90; g.lara_info = 0x3D39E0; g.level_timer = 0x591EE8; g.iface = 0x493D18; g.input_flags = 0x493D14;
+    g.input_axes = 0x493CE0; g.move_ref_yaw = 0x493CE4; g.room_count = 0x492EF0; g.rooms = 0x493DC0; g.floor_data = 0x492D18; g.items = 0x4BDDE8;
+    g.anims = 0x4BDDF0; g.objects = 0x4BDE00; g.inv_request = 0x4FA60; g.inv_add_item = 0x4EFF0; g.inv_remove_item = 0x4FB10; g.display_pickup = 0xCE190;
+    g.pickup_stat = 0x591EFE; g.above_water = 0x58980; g.under_water = 0x821E0; g.swim_coll = 0x81E00; g.air_bar = 0xED720; g.bubbles = 0x37030;
+    g.test_slide = 0x56E40; g.coll_info = 0x16D30; g.flame_control = 0xBDE60; g.test_triggers = 0x23390; g.fire_control = 0x27590; g.weapon_hit = 0xC33D0;
+    g.flare_control = 0x6D120; g.hurt_lara = 0xF1FE0;
+    return g;
+}();
+
+// trml::game() and trml::build() say which one runs.
+constexpr const Game& game(uint32_t bit, uint32_t build) {
+    const bool gog = build == TRML_BUILD_GOG;
+    return bit == TRML_GAME_TR3 ? (gog ? TR3_GOG : TR3) : bit == TRML_GAME_TR2 ? (gog ? TR2_GOG : TR2) : (gog ? TR1_GOG : TR1);
+}
 
 inline const Game* now = &TR1;     // the one that runs: set once, as the mod starts
 

@@ -13,6 +13,7 @@
 #include <vector>
 
 #include "../src/cheats.h"
+#include "build.h"
 #include "check.h"
 #include "hook.h"
 
@@ -36,11 +37,13 @@ static std::map<uint32_t, const void*> g_hooks;     // the cheats' functions
 static std::map<uint32_t, void*> g_originals;       // what they are told the game's are (not in "real")
 static uint32_t g_refused = 0;                      // a hook that does not go in
 static bool g_real = false;
+static uint32_t g_build = TRML_BUILD_STEAM;         // Steam's game or GOG's: that of the DLL build.ps1 has found
+static uint32_t where(uint32_t steam, uint32_t gog) { return g_build == TRML_BUILD_GOG ? gog : steam; }   // a place in the game's DLL
 static std::string g_heard;
 
-static int host_hook(TrmlMod*, uint32_t rva, const uint8_t* expect, int32_t size, const void* fn, void** original) {
+static int host_hook(TrmlMod*, uint32_t rva, const uint8_t* expect, int32_t size, const void* fn, void** original, int32_t result) {
     if (rva == g_refused) return 0;
-    if (g_real) return patch_entry(g_base + rva, expect, static_cast<size_t>(size), fn, original);
+    if (g_real) return patch_entry(g_base + rva, expect, static_cast<size_t>(size), fn, original, result);
     CHECK(g_originals.count(rva) == 1 && g_hooks.insert({rva, fn}).second);
     *original = g_originals[rva];
     return 1;
@@ -67,9 +70,11 @@ static const TrmlHost kHost = {
     [](TrmlMod*, const TrmlView*) { return 0; },
     [](TrmlMod*, const char*, int) { return 0; },
     [](TrmlMod*, const char*, char*, int) { return 0; },
-    host_hook,
+    nullptr,                                        // (every hook of the cheats is an ordinary function: hook_kept)
     [](TrmlMod*, const char* en) { return en; },
-    nullptr, nullptr, nullptr, nullptr};
+    nullptr, nullptr, nullptr, nullptr,
+    [] { return g_build; },
+    host_hook};
 
 template <class F> static F* hook(uint32_t rva) { return reinterpret_cast<F*>(const_cast<void*>(g_hooks.at(rva))); }
 static void press(const char* id) {
@@ -88,7 +93,7 @@ static void only(std::initializer_list<const char*> ids) {
 static struct { int pistols, shotgun, uzis, uzi_ammo, medi, big_medi, key1, puzzle1, left; } O = {84, 85, 87, 91, 93, 94, 129, 110, 143};
 // Places in the game's DLL that only this test needs: two functions that play a sound, the array of effects, the next free one,
 // the count of what is in the inventory's main ring, the tick counter by which flames smoke, and the array of meshes, from which
-// she gets her holsters (0: not needed).
+// she gets her holsters (0: not needed). Steam's: main puts GOG's here.
 static struct { uint32_t sound1, sound2, effects, free_effect, ring, ticks, meshes; } P = {0x88480, 0x88E80, 0x41AB68, 0x3EF3AC, 0, 0, 0};
 constexpr int kAnims = 300;
 
@@ -1026,9 +1031,9 @@ static int shoot(int16_t points, int16_t tony = 0, int object = 7) {
     at<int16_t>(enemy, tomb::ITEM_TONY_PHASE) = tony;
     if (tomb::now->bit == TRML_GAME_TR1) {
         static int16_t angles[2] = {};
-        CHECK(reinterpret_cast<int (*)(int, uint8_t*, uint8_t*, int16_t*)>(g_base + 0x29440)(1, enemy, g_her, angles) == 1);
+        CHECK(reinterpret_cast<int (*)(int, uint8_t*, uint8_t*, int16_t*)>(g_base + where(0x29440, 0x292B0))(1, enemy, g_her, angles) == 1);
     } else {
-        reinterpret_cast<void (*)(uint8_t*, int*, int)>(g_base + (tomb::now->bit == TRML_GAME_TR2 ? 0x4CF10 : 0x6B920))(enemy, nullptr, 2);
+        reinterpret_cast<void (*)(uint8_t*, int*, int)>(g_base + (tomb::now->bit == TRML_GAME_TR2 ? where(0x4CF10, 0x4CE80) : where(0x6B920, 0x6B3F0)))(enemy, nullptr, 2);
     }
     CHECK(at<uint16_t>(enemy, tomb::ITEM_FLAGS) & tomb::ITEM_HIT);
     return at<int16_t>(enemy, tomb::ITEM_HITPOINTS);
@@ -1100,17 +1105,18 @@ static void real_code() {
         g_base[rva] = 0xC3;
     }
     guarded("a shot", [] {
-        const uint32_t kills = tomb::now->bit == TRML_GAME_TR1 ? 0x4F4BDC : tomb::now->bit == TRML_GAME_TR2 ? 0x532D38 : 0x594E34;
+        const uint32_t kills = tomb::now->bit == TRML_GAME_TR1 ? where(0x4F4BDC, 0x4F3C9C) : tomb::now->bit == TRML_GAME_TR2 ? where(0x532D38, 0x531DF8) : where(0x594E34, 0x591EF4);
         if (tomb::now->bit == TRML_GAME_TR1) {
             DWORD old;
-            VirtualProtect(g_base + 0x43E60, 12, PAGE_EXECUTE_READWRITE, &old);      // GetSpheres
-            stub(0x43E60, reinterpret_cast<void*>(+[](uint8_t*, int32_t (*out)[4], int) {
+            const uint32_t spheres = where(0x43E60, 0x43FA0), blood = where(0x13D80, 0x13D60);
+            VirtualProtect(g_base + spheres, 12, PAGE_EXECUTE_READWRITE, &old);      // GetSpheres
+            stub(spheres, reinterpret_cast<void*>(+[](uint8_t*, int32_t (*out)[4], int) {
                 out[0][0] = out[0][1] = 0, out[0][2] = 1200, out[0][3] = 1000;
                 return 1;
             }));
-            VirtualProtect(g_base + 0x13D80, 1, PAGE_EXECUTE_READWRITE, &old);       // DoBloodSplat
-            g_base[0x13D80] = 0xC3;
-            mem<uint8_t*>(0x110928) = g_base + 0x2CB0C0;                              // the matrix stack
+            VirtualProtect(g_base + blood, 1, PAGE_EXECUTE_READWRITE, &old);         // DoBloodSplat
+            g_base[blood] = 0xC3;
+            mem<uint8_t*>(where(0x110928, 0x10F928)) = g_base + where(0x2CB0C0, 0x2CA180);   // the matrix stack
         }
         stand();
         only({});
@@ -1130,8 +1136,8 @@ static void real_code() {
     });
     guarded("FireWeapon", [] {                       // the guns that fire bullets, at nothing, with one round left
         static const auto fire = reinterpret_cast<int (*)(int, uint8_t*, uint8_t*, int16_t*)>(
-            g_base + (tomb::now->bit == TRML_GAME_TR1 ? 0x29440 : tomb::now->bit == TRML_GAME_TR2 ? 0x4CAC0 : 0x6B3E0));
-        const uint32_t spheres = tomb::now->bit == TRML_GAME_TR1 ? 0x43E60 : tomb::now->bit == TRML_GAME_TR2 ? 0x789D0 : 0xB4CD0;
+            g_base + (tomb::now->bit == TRML_GAME_TR1 ? where(0x29440, 0x292B0) : tomb::now->bit == TRML_GAME_TR2 ? where(0x4CAC0, 0x4CA40) : where(0x6B3E0, 0x6AEB0)));
+        const uint32_t spheres = tomb::now->bit == TRML_GAME_TR1 ? where(0x43E60, 0x43FA0) : tomb::now->bit == TRML_GAME_TR2 ? where(0x789D0, 0x78EF0) : where(0xB4CD0, 0xB3350);
         DWORD old;
         VirtualProtect(g_base + spheres, 12, PAGE_EXECUTE_READWRITE, &old);           // GetSpheres: nothing there to be hit
         stub(spheres, reinterpret_cast<void*>(+[](uint8_t*, int32_t (*)[4], int) { return 0; }));
@@ -1157,9 +1163,10 @@ static void real_code() {
     });
     if (tomb::now->flare_control) guarded("flares", [] {   // in her hand and on the ground, for longer than they last
         const bool tr2 = tomb::now->bit == TRML_GAME_TR2;
-        static const auto hand = reinterpret_cast<void (*)(int)>(g_base + (tr2 ? 0x4D380 : 0x6C9D0));
+        static const auto hand = reinterpret_cast<void (*)(int)>(g_base + (tr2 ? where(0x4D380, 0x4D2F0) : where(0x6C9D0, 0x6C4A0)));
         static const auto ground = reinterpret_cast<void (*)(int16_t)>(g_base + tomb::now->flare_control);
-        const uint32_t joint = tr2 ? 0x86680 : 0xD04B0;                              // where her hand is: she has no skeleton here
+        const uint32_t joint = tr2 ? where(0x86680, 0x86B40) : where(0xD04B0, 0xCE8C0);   // where her hand is: she has no skeleton here
+        const uint32_t active = tr2 ? where(0x42D3A6, 0x42C466) : where(0x48FEC0, 0x48CF80);   // the first of the active items
         DWORD old;
         VirtualProtect(g_base + joint, 1, PAGE_EXECUTE_READWRITE, &old);
         g_base[joint] = 0xC3;
@@ -1174,7 +1181,7 @@ static void real_code() {
             at<int32_t>(lying, tomb::ITEM_POS_X) = at<int32_t>(lying, tomb::ITEM_POS_Z) = 1536;
             at<int16_t>(room_at(0), tomb::ROOM_ITEM_LIST) = 9;
             at<int16_t>(lying, 0x20) = -1;           // the only one in the list of active items
-            mem<int16_t>(tr2 ? 0x42D3A6 : 0x48FEC0) = 9;
+            mem<int16_t>(active) = 9;
             int16_t& held = her_info(tomb::INFO_FLARE_AGE);
             held = 1;
             int thrown = 0;                          // (thrown away when it is burnt out: her hands are then busy with it)
@@ -1192,14 +1199,14 @@ static void real_code() {
             CHECK(on ? !thrown && !out : thrown >= 899 && out >= 899);
             her_info(tomb::INFO_GUN_STATUS) = held = 0;
             at<int16_t>(room_at(0), tomb::ROOM_ITEM_LIST) = -1;
-            mem<int16_t>(tr2 ? 0x42D3A6 : 0x48FEC0) = -1;
+            mem<int16_t>(active) = -1;
             memset(lying, 0, tomb::ITEM_STRIDE);
         }
         only({});
         tick();
     });
     if (tomb::now->info_sprint) guarded("sprinting", [] {  // what the game does in every tick of it
-        static const auto dash = reinterpret_cast<void (*)(uint8_t*, uint8_t*)>(g_base + 0x5B060);
+        static const auto dash = reinterpret_cast<void (*)(uint8_t*, uint8_t*)>(g_base + where(0x5B060, 0x5AC30));
         static uint8_t coll_of_hers[0x200];
         for (const bool on : {false, true}) {
             stand();
@@ -1320,9 +1327,9 @@ static void real_code() {
         static int16_t commands[] = {5, 1086 + 16, 35, 5, 1086 + 33, 35, 5, 1109, 35, 5, 1108 + 7, 3, 5, 1108 + 18, 3, 5, 1108 + 29, 3};
         static int16_t changes[][3] = {{18, 1, 0}, {13, 1, 1}, {17, 1, 2}, {17, 1, 3}, {39, 1, 4}};      // to a state: ranges, the first
         static int16_t ranges[][4] = {{1086, 1122, 87, 1087}, {1087, 1088, 107, 1107}, {1087, 1088, 86, 1086}, {1108, 1172, 109, 1109}, {1108, 1172, 130, 1130}};
-        mem<void*>(tr1 ? 0x420398 : tr2 ? 0x434468 : 0x4954C8) = commands;
-        mem<void*>(tr1 ? 0x420388 : tr2 ? 0x434458 : 0x4954B8) = changes;
-        mem<void*>(tr1 ? 0x4203A8 : tr2 ? 0x4344A8 : 0x4955A8) = ranges;
+        mem<void*>(tr1 ? where(0x420398, 0x41F458) : tr2 ? where(0x434468, 0x433528) : where(0x4954C8, 0x492588)) = commands;
+        mem<void*>(tr1 ? where(0x420388, 0x41F448) : tr2 ? where(0x434458, 0x433518) : where(0x4954B8, 0x492578)) = changes;
+        mem<void*>(tr1 ? where(0x4203A8, 0x41F468) : tr2 ? where(0x4344A8, 0x433568) : where(0x4955A8, 0x492668)) = ranges;
         const auto anim = [](int n, int16_t state, int frames, int16_t next, std::array<int16_t, 4> what) {
             uint8_t* a = g_anims.data() + n * tomb::ANIM_STRIDE;
             at<int16_t>(a, 0x0A) = state;
@@ -1391,7 +1398,7 @@ static void real_code() {
         std::vector<void*> sizes;
         for (int o = 0; o < tomb::now->object_count; ++o)
             sizes.push_back(std::exchange(at<void*>(g_base + tomb::now->objects + o * tomb::OBJECT_STRIDE, tr1 ? 8 : 0x18), size));
-        collides = g_base + (tr1 ? 0x38D30 : tr2 ? 0x65B00 : 0x99A90);
+        collides = g_base + (tr1 ? where(0x38D30, 0x38AF0) : tr2 ? where(0x65B00, 0x66160) : where(0x99A90, 0x980F0));
         stand();
         at<int32_t>(g_her, tomb::ITEM_POS_X) = at<int32_t>(g_her, tomb::ITEM_POS_Z) = 2048;
         at<int32_t>(g_her, tomb::ITEM_POS_Y) = -1500;
@@ -1517,8 +1524,8 @@ static void real_code() {
     guarded("UseItem, and a flare being lit", [] {
         const bool tr1 = tomb::now->bit == TRML_GAME_TR1, tr2 = tomb::now->bit == TRML_GAME_TR2;
         static const auto has = reinterpret_cast<int (*)(int)>(g_base + tomb::now->inv_request);
-        static const auto use = reinterpret_cast<void (*)(int16_t)>(g_base + (tr1 ? 0x2A620 : tr2 ? 0x54420 : 0x77970));
-        static const auto flare = reinterpret_cast<void (*)()>(g_base + (tr2 ? 0x4DD30 : 0x6D160));
+        static const auto use = reinterpret_cast<void (*)(int16_t)>(g_base + (tr1 ? where(0x2A620, 0x2A490) : tr2 ? where(0x54420, 0x54350) : where(0x77970, 0x777B0)));
+        static const auto flare = reinterpret_cast<void (*)()>(g_base + (tr2 ? where(0x4DD30, 0x4DC80) : where(0x6D160, 0x6CC20)));
         for (const bool on : {false, true}) {
             stand();
             only({});
@@ -1533,7 +1540,7 @@ static void real_code() {
             }
             if (tr1) continue;
             static void* meshes[64] = {};
-            mem<void**>(tr2 ? 0x4311D0 : 0x4903E0) = meshes;
+            mem<void**>(tr2 ? where(0x4311D0, 0x430290) : where(0x4903E0, 0x48D4A0)) = meshes;
             const int box = tomb::now->supplies[2].object, had = has(box);
             her_info(0x118) = 0x2D;                  // (the frame before the one in which it is taken)
             flare();
@@ -1549,14 +1556,19 @@ static void real_code() {
 int main(int argc, char** argv) {
     const std::string game = argc > 1 ? argv[1] : "";
     if (game != "1" && game != "2" && game != "3") return puts("cheats_test <1, 2 or 3> [real]"), 2;
-    if (game == "2") {
-        tomb::now = &tomb::TR2;
+    g_build = build_of(game[0] - '0');
+    const bool gog = g_build == TRML_BUILD_GOG;
+    tomb::now = &tomb::game(1u << (game[0] - '1'), g_build);
+    if (game == "1") {
+        if (gog) P = {0x883F0, 0x88E10, 0x419C28, 0x3EE46C, 0, 0, 0};
+    } else if (game == "2") {
         O = {135, 136, 138, 146, 149, 150, 193, 174, 190};
         P = {0xA6DD0, 0xA77D0, 0x434EA8, 0x42D3A4, 0x13FEDC, 0x164C28, 0};
-    } else if (game == "3") {
-        tomb::now = &tomb::TR3;
+        if (gog) P = {0xA6DB0, 0xA77D0, 0x433F68, 0x42C464, 0x13EEDC, 0x163CE8, 0};
+    } else {
         O = {160, 161, 163, 171, 176, 177, 224, 205, 240};
         P = {0xF2AD0, 0xF34D0, 0x495EC0, 0x485C60, 0x1933F8, 0x1BE224, 0x4903E0};
+        if (gog) P = {0xF0A60, 0xF1480, 0x492F80, 0x482D20, 0x1903F8, 0x1BB2E4, 0x48D4A0};
     }
     g_real = argc > 2;
     sound = [](bool high) { g_heard += high ? '+' : '-'; };
