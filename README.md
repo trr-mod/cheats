@@ -153,9 +153,9 @@ commits since the last version. A push that does not change the version publishe
 
 ## Credits
 
-This project was inspired by [Tomb Raider Remastered Remastered](https://github.com/linerec/tr1-remastered-remastered) by
-[linerec](https://github.com/linerec): nearly all the cheats, which here became a mod of their own, and the addresses of Tomb Raider I come from
-there. Thank you for publishing it as open source!
+This mod started from the cheats of [Tomb Raider Remastered Remastered](https://github.com/linerec/tr1-remastered-remastered) by
+[linerec](https://github.com/linerec), which were written for Tomb Raider I. Here they are extended to Tomb Raider II and III and made into a
+stand-alone mod. The addresses of Tomb Raider I come from that project too. Thank you for publishing it as open source!
 
 ## Licence
 
