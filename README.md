@@ -42,6 +42,8 @@ time the game starts, they are all off.
 | **Infinite Oxygen** | She never runs out of breath under water. In III, icy water does not chill her. |
 | **Fireproof** | Flames, flamethrowers and lava do nothing, even if she walks on lava. |
 
+<p align="center"><img src="docs/god-mode.gif" width="640" alt="God Mode is switched on in the menu, then Lara is struck by Puna's lightning in Temple of Puna and her health stays full"></p>
+
 ### Movement
 
 | | |
@@ -53,6 +55,10 @@ time the game starts, they are all off.
 | **Infinite Jump** | As many jumps in the air as you like, in the direction you hold. It takes the place of Double Jump. |
 | **Infinite Sprint** | She sprints for as long as you like (III only). |
 
+<p align="center"><img src="docs/fly.gif" width="640" alt="Fly Mode in Venice: Lara flies over the rooftops at night"></p>
+
+<p align="center"><img src="docs/feather-fall.gif" width="640" alt="Feather Fall and One-Hit Kills are switched on in the menu, then Lara dives off a cliff in The Great Wall and floats down"></p>
+
 ### Weapons and items
 
 | | |
@@ -63,6 +69,8 @@ time the game starts, they are all off.
 | **Everlasting Flares** | A lit flare does not go out (II and III). On the ground, the last 8 flares stay lit. |
 | **Give Weapons** | Every gun the current level has, with plenty of ammo. |
 | **Give Items** | 20 medipacks and everything still lying in the level, keys included; flares too in II and III. The Scion, the secrets of II and the artefacts of III stay where they are. |
+
+<p align="center"><img src="docs/one-hit-kills.gif" width="640" alt="One-Hit Kills is switched on in the menu, then one hit brings down a T-rex in The Great Wall"></p>
 
 **Keys.** At the bottom of the page each cheat can have a key of its own, to switch it while you play: a high tone means on, a low tone means off.
 The keys are remembered.
