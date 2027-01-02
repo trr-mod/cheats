@@ -19,10 +19,13 @@ bool airborne(uint8_t* item) { return (at<uint16_t>(item, tomb::ITEM_FLAGS) & to
 // The sounds of swimming are part of its animations: she has the one of gliding, a single still frame, all the time. The bubbles
 // are too, also as she turns round or takes something: there are none in a dry room. The speed is ours: she gets going and stops
 // sooner than in water. The game draws no air bar meanwhile.
+// The Gold Edition calls LaraControl from a function of its own, which gives her a burst of bubbles when she was not under water
+// before it and is after it, unless an animation made some meanwhile. To it that is so in every tick she flies: its bubbles are
+// dropped, in water too. Those of her animations come while the game moves her.
 
 constexpr int kFlySpeed = 300, kThrust = 15, kBrake = 30;    // (swimming: 200, +8 and -6 a tick; a quarter of it is units a tick)
 constexpr int kSwimSpeed = 200, kDrag = 6;                   // what gliding takes from it in every tick, before she moves
-bool g_flying = false;
+bool g_flying = false, g_moved = false;                      // and: the game's function for swimmers runs
 void (*g_above_water)(uint8_t*) = nullptr;
 void (*g_swim_coll)(uint8_t*, uint8_t*) = nullptr;
 void (*g_air_bar)(int) = nullptr;
@@ -65,7 +68,9 @@ void above_water(uint8_t* item) {
     if (!g_flying) return g_above_water(item);
     at<int16_t>(info(), tomb::INFO_WATER_STATUS) = 1;
     at<int16_t>(info(), tomb::INFO_CURRENT) = 0;             // (she is not swept along)
+    g_moved = true;
     reinterpret_cast<void (*)(uint8_t*)>(base + tomb::now->under_water)(item);
+    g_moved = false;
     if (!swims(item) || at<int16_t>(item, tomb::ITEM_HITPOINTS) < 1) return;
     int16_t& hands = at<int16_t>(info(), tomb::INFO_GUN_STATUS);
     if (hands == 1) hands = 0;                               // (as when she floats: they were busy with what she did before)
@@ -93,6 +98,7 @@ void bubbles(uint8_t* item) {
     const uint8_t* rooms = global<uint8_t*>(tomb::now->rooms);
     const int here = at<int16_t>(item, tomb::ITEM_ROOM);
     if (g_flying && item == lara() && rooms && here >= 0 && !(rooms[static_cast<size_t>(here) * tomb::ROOM_SIZE + tomb::ROOM_FLAGS] & 1)) return;
+    if (g_flying && item == lara() && !g_moved && tomb::now->build == TRML_BUILD_GOLD) return;
     g_bubbles(item);
 }
 
@@ -224,8 +230,14 @@ void move_post(uint8_t* item) {
 
 bool hook_flight(trml::Mod& mod) {
     if (!mod.hook(tomb::now->air_bar, {0x48, 0x89, 0x5C, 0x24, 0x10}, &air_bar, &g_air_bar)) trml::log("fly: the air bar will show");
-    if (!mod.hook(tomb::now->bubbles, {0x48, 0x89, 0x5C, 0x24, uint8_t(tomb::now->bit == TRML_GAME_TR3 ? 0x08 : 0x20)}, &bubbles, &g_bubbles))
-        trml::log("fly: some bubbles will show");
+    // (the Gold Edition counts her bubbles: the function begins with a jump to where it does, and ours comes before that)
+    const bool gold = tomb::now->build == TRML_BUILD_GOLD;
+    const bool ok_bubbles =
+        !gold ? mod.hook(tomb::now->bubbles, {0x48, 0x89, 0x5C, 0x24, uint8_t(tomb::now->bit == TRML_GAME_TR3 ? 0x08 : 0x20)}, &bubbles, &g_bubbles)
+        : tomb::now->bit == TRML_GAME_TR1 ? mod.hook(tomb::now->bubbles, {0xE9, 0xA5, 0x5C, 0x0F, 0x11}, &bubbles, &g_bubbles)
+        : tomb::now->bit == TRML_GAME_TR2 ? mod.hook(tomb::now->bubbles, {0xE9, 0x25, 0xBE, 0x56, 0x12}, &bubbles, &g_bubbles)
+        : mod.hook(tomb::now->bubbles, {0xE9, 0xB5, 0x43, 0x6E, 0x00}, &bubbles, &g_bubbles);
+    if (!ok_bubbles) trml::log("fly: some bubbles will show");
     const uint8_t kept = tomb::now->bit == TRML_GAME_TR1 ? 0x08 : tomb::now->bit == TRML_GAME_TR2 ? 0x10 : 0x18;   // (where it keeps a register)
     bool ok = mod.hook(tomb::now->above_water, {0x48, 0x89, 0x5C, 0x24, kept}, &above_water, &g_above_water);
     if (tomb::now->bit == TRML_GAME_TR2) ok = ok && mod.hook(tomb::now->swim_coll, {0x40, 0x55, 0x41, 0x54, 0x41, 0x56}, &swim_coll, &g_swim_coll);

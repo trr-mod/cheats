@@ -3,7 +3,7 @@
 
 #include <windows.h>
 
-TRML_MOD("cheats", "Cheats", "1.1.1", "TRR Mod", TRML_GAME_TR1 | TRML_GAME_TR2 | TRML_GAME_TR3, TRML_BUILD_STEAM | TRML_BUILD_GOG)
+TRML_MOD("cheats", "Cheats", "1.2.0", "TRR Mod", TRML_GAME_TR1 | TRML_GAME_TR2 | TRML_GAME_TR3, TRML_BUILD_STEAM | TRML_BUILD_GOG | TRML_BUILD_GOLD)
 
 using trml::tr;
 

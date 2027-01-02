@@ -42,15 +42,21 @@ inline bool patch_entry(uint8_t* fn, const uint8_t* expect, size_t size, const v
         block = static_cast<uint8_t*>(VirtualAlloc(reinterpret_cast<void*>((reinterpret_cast<uintptr_t>(fn) - d) & ~uintptr_t(0xFFFF)), 512,
                                                    MEM_RESERVE | MEM_COMMIT, PAGE_EXECUTE_READWRITE));
     if (!block) return false;
-    memcpy(block, fn, size);                         // the original: its first instructions, then on into the function
-    // (the first one may read through rip, a mov or lea of a 64-bit register: its copy is made to read the same place)
-    if (size >= 7 && (fn[0] == 0x48 || fn[0] == 0x4C) && (fn[1] == 0x8B || fn[1] == 0x8D) && (fn[2] & 0xC7) == 0x05) {
-        int32_t far_;
-        memcpy(&far_, fn + 3, 4);
-        far_ += static_cast<int32_t>(fn - block);
-        memcpy(block + 3, &far_, 4);
+    if (fn[0] == 0xE9) {                             // a jump that was written there before (the Gold Edition's): the original is
+        int32_t rel;                                 // where it went
+        memcpy(&rel, fn + 1, 4);
+        jump_to(block, fn + 5 + rel);
+    } else {
+        memcpy(block, fn, size);                     // the original: its first instructions, then on into the function
+        // (the first one may read through rip, a mov or lea of a 64-bit register: its copy is made to read the same place)
+        if (size >= 7 && (fn[0] == 0x48 || fn[0] == 0x4C) && (fn[1] == 0x8B || fn[1] == 0x8D) && (fn[2] & 0xC7) == 0x05) {
+            int32_t far_;
+            memcpy(&far_, fn + 3, 4);
+            far_ += static_cast<int32_t>(fn - block);
+            memcpy(block + 3, &far_, 4);
+        }
+        jump_to(block + size, fn + size);
     }
-    jump_to(block + size, fn + size);
     if (kept < 0) jump_to(block + 32, hook);
     else keeper(block + 32, hook, kept);
     *original = block;

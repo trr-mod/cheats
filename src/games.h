@@ -7,6 +7,10 @@
 // GOG's game is the same code built into other files: the structures are the same, the addresses are not, and a few functions
 // begin with other instructions. Its addresses were found by comparing its DLLs with Steam's, function by function, and checked
 // against the names in the PDB files it comes with.
+// The Gold Edition 1.5.3 is a mod that brings DLLs of its own (409a9010...a4cf, 81257977...914c, 26590be8...6d6b): Steam's, with
+// code added behind the game's and jumps to it written over some instructions. Its tomb1.dll is the one above, so all of Steam's
+// addresses hold; those of TR2 and TR3 are an older build of Steam's, and their addresses were found as GOG's were, from Steam's
+// and from GOG's, which had to agree. A few functions begin as GOG's do there, and Lara's bubbles with a jump of the Gold Edition's.
 #pragma once
 #include <cstdint>
 
@@ -216,10 +220,39 @@ inline constexpr Game TR3_GOG = [] {
     return g;
 }();
 
+// The Gold Edition's: TR1's are Steam's.
+inline constexpr Game TR1_GOLD = [] {
+    Game g = TR1;
+    g.build = TRML_BUILD_GOLD;
+    return g;
+}();
+inline constexpr Game TR2_GOLD = [] {
+    Game g = TR2;
+    g.build = TRML_BUILD_GOLD;
+    g.lara_control = 0x53990; g.lara_item = 0x37AE30; g.lara_info = 0x37AC80; g.level_timer = 0x530FAC; g.iface = 0x433130; g.input_flags = 0x433120;
+    g.input_axes = 0x432FE0; g.move_ref_yaw = 0x432FE4; g.room_count = 0x432FB0; g.rooms = 0x45D160; g.floor_data = 0x432DD8; g.items = 0x530980;
+    g.anims = 0x45D168; g.objects = 0x45D180; g.inv_request = 0x3B460; g.inv_add_item = 0x3AB30; g.inv_remove_item = 0x3B510; g.display_pickup = 0x86280;
+    g.pickup_stat = 0x530FC2; g.above_water = 0x3E950; g.under_water = 0x5A2B0; g.swim_coll = 0x5AD70; g.air_bar = 0xA2700; g.bubbles = 0x1E1F0;
+    g.test_slide = 0x45F70; g.coll_info = 0xA3C0; g.flame_control = 0x7D1E0; g.lava_fx_control = 0x7DAC0; g.test_triggers = 0xE5A0; g.fire_control = 0x5D2C0;
+    g.weapon_hit = 0x7E040; g.flare_control = 0x4E5A0; g.hurt_lara = 0x8C580;
+    return g;
+}();
+inline constexpr Game TR3_GOLD = [] {
+    Game g = TR3;
+    g.build = TRML_BUILD_GOLD;
+    g.lara_control = 0x76360; g.lara_item = 0x3D4D30; g.lara_info = 0x3D4B80; g.level_timer = 0x593088; g.iface = 0x494EB8; g.input_flags = 0x494EB4;
+    g.input_axes = 0x494E80; g.move_ref_yaw = 0x494E84; g.room_count = 0x494090; g.rooms = 0x494F60; g.floor_data = 0x493EB8; g.items = 0x4BEF88;
+    g.anims = 0x4BEF90; g.objects = 0x4BEFA0; g.inv_request = 0x4FC00; g.inv_add_item = 0x4F180; g.inv_remove_item = 0x4FCB0; g.display_pickup = 0xCF0D0;
+    g.pickup_stat = 0x59309E; g.above_water = 0x58A20; g.under_water = 0x83640; g.swim_coll = 0x83260; g.air_bar = 0xEEA70; g.bubbles = 0x37060;
+    g.test_slide = 0x57050; g.coll_info = 0x16F20; g.flame_control = 0xBF190; g.test_triggers = 0x23400; g.fire_control = 0x275B0; g.weapon_hit = 0xC4700;
+    g.flare_control = 0x6D190; g.hurt_lara = 0xF33A0;
+    return g;
+}();
+
 // trml::game() and trml::build() say which one runs.
 constexpr const Game& game(uint32_t bit, uint32_t build) {
-    const bool gog = build == TRML_BUILD_GOG;
-    return bit == TRML_GAME_TR3 ? (gog ? TR3_GOG : TR3) : bit == TRML_GAME_TR2 ? (gog ? TR2_GOG : TR2) : (gog ? TR1_GOG : TR1);
+    const Game* const of[3][3] = {{&TR1, &TR1_GOG, &TR1_GOLD}, {&TR2, &TR2_GOG, &TR2_GOLD}, {&TR3, &TR3_GOG, &TR3_GOLD}};
+    return *of[bit == TRML_GAME_TR3 ? 2 : bit == TRML_GAME_TR2 ? 1 : 0][build == TRML_BUILD_GOLD ? 2 : build == TRML_BUILD_GOG ? 1 : 0];
 }
 
 inline const Game* now = &TR1;     // the one that runs: set once, as the mod starts
